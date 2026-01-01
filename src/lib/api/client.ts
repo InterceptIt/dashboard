@@ -4,8 +4,9 @@
 
 import type { ApiResponse } from '@/types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://0.0.0.0:8080/api/v1';
-const API_KEY = process.env.NEXT_PUBLIC_API_KEY || 'dev-api-key';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+// API Key format: int_<project_id>_<secret>
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY || 'int_dev_sk_test123';
 
 interface RequestConfig extends Omit<RequestInit, 'body'> {
   body?: Record<string, unknown> | unknown[];
