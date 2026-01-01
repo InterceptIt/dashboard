@@ -9,11 +9,16 @@ import styles from './ConversationReplay.module.css';
 
 interface Message {
   id: string;
-  role: 'user' | 'assistant' | 'tool';
+  role: 'user' | 'assistant' | 'tool' | 'system';
   content: string;
   timestamp: string;
   tokens?: number;
   toolCall?: {
+    name: string;
+    arguments: Record<string, unknown>;
+    result?: unknown;
+  };
+  tool_call?: {
     name: string;
     arguments: Record<string, unknown>;
     result?: unknown;
@@ -128,6 +133,9 @@ export function ConversationReplay({
 function MessageBubble({ message, isLatest }: { message: Message; isLatest: boolean }) {
   const [showToolDetails, setShowToolDetails] = React.useState(false);
 
+  // Support both toolCall and tool_call
+  const toolCall = message.toolCall || message.tool_call;
+
   const getIcon = () => {
     switch (message.role) {
       case 'user':
@@ -136,6 +144,10 @@ function MessageBubble({ message, isLatest }: { message: Message; isLatest: bool
         return <Bot size={16} />;
       case 'tool':
         return <Wrench size={16} />;
+      case 'system':
+        return <Bot size={16} />;
+      default:
+        return <Bot size={16} />;
     }
   };
 
@@ -146,12 +158,16 @@ function MessageBubble({ message, isLatest }: { message: Message; isLatest: bool
       case 'assistant':
         return 'Assistant';
       case 'tool':
-        return `Tool: ${message.toolCall?.name}`;
+        return `Tool: ${toolCall?.name}`;
+      case 'system':
+        return 'System';
+      default:
+        return message.role;
     }
   };
 
   return (
-    <div className={`${styles.message} ${styles[message.role]} ${isLatest ? styles.latest : ''}`}>
+    <div className={`${styles.message} ${styles[message.role] || ''} ${isLatest ? styles.latest : ''}`}>
       <div className={styles.messageHeader}>
         <div className={styles.messageRole}>
           <span className={styles.roleIcon}>{getIcon()}</span>
@@ -168,7 +184,7 @@ function MessageBubble({ message, isLatest }: { message: Message; isLatest: bool
       </div>
 
       <div className={styles.messageContent}>
-        {message.role === 'tool' && message.toolCall ? (
+        {message.role === 'tool' && toolCall ? (
           <div className={styles.toolCall}>
             <button
               className={styles.toolToggle}
@@ -180,12 +196,12 @@ function MessageBubble({ message, isLatest }: { message: Message; isLatest: bool
               <div className={styles.toolDetails}>
                 <div className={styles.toolSection}>
                   <span className={styles.toolLabel}>Arguments:</span>
-                  <JsonViewer data={message.toolCall.arguments} maxHeight={150} />
+                  <JsonViewer data={toolCall.arguments} maxHeight={150} />
                 </div>
-                {message.toolCall.result !== undefined && (
+                {toolCall.result !== undefined && (
                   <div className={styles.toolSection}>
                     <span className={styles.toolLabel}>Result:</span>
-                    <JsonViewer data={message.toolCall.result as Record<string, unknown>} maxHeight={150} />
+                    <JsonViewer data={toolCall.result as Record<string, unknown>} maxHeight={150} />
                   </div>
                 )}
               </div>

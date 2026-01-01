@@ -2,34 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Key, Book, Code, Terminal, ExternalLink, Copy, Check, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
-import { Button, Input, Badge } from '@/components/core';
+import { Key, Book, Code, Terminal, ExternalLink, Copy, Check, Eye, EyeOff, Plus, Trash2, Info } from 'lucide-react';
+import { Button, Badge } from '@/components/core';
 import { CodeBlock } from '@/components/shared';
 import styles from './page.module.css';
-
-interface ApiKey {
-  id: string;
-  name: string;
-  key: string;
-  createdAt: string;
-  lastUsed?: string;
-}
-
-const mockApiKeys: ApiKey[] = [
-  {
-    id: '1',
-    name: 'Production Key',
-    key: 'int_prod_sk_live_abc123def456',
-    createdAt: '2025-12-15T10:00:00Z',
-    lastUsed: '2026-01-01T09:45:00Z',
-  },
-  {
-    id: '2',
-    name: 'Development Key',
-    key: 'int_dev_sk_test_xyz789',
-    createdAt: '2025-12-20T14:30:00Z',
-  },
-];
 
 const quickStartPython = `from intercept import Intercept
 
@@ -61,31 +37,7 @@ const myFunction = intercept.trace('my-agent', async () => {
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = React.useState<'api-keys' | 'sdk-guide'>('api-keys');
-  const [visibleKeys, setVisibleKeys] = React.useState<Set<string>>(new Set());
-  const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
   const [language, setLanguage] = React.useState<'python' | 'node'>('python');
-
-  const toggleKeyVisibility = (keyId: string) => {
-    setVisibleKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(keyId)) {
-        next.delete(keyId);
-      } else {
-        next.add(keyId);
-      }
-      return next;
-    });
-  };
-
-  const copyKey = async (key: string, keyId: string) => {
-    await navigator.clipboard.writeText(key);
-    setCopiedKey(keyId);
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
-
-  const maskKey = (key: string) => {
-    return key.slice(0, 12) + '••••••••' + key.slice(-4);
-  };
 
   return (
     <div className={styles.page}>
@@ -126,45 +78,13 @@ export default function SettingsPage() {
               Use API keys to authenticate your SDK requests. Keep your keys secure and never share them publicly.
             </p>
 
-            <div className={styles.keysList}>
-              {mockApiKeys.map((apiKey) => (
-                <div key={apiKey.id} className={styles.keyCard}>
-                  <div className={styles.keyInfo}>
-                    <div className={styles.keyHeader}>
-                      <span className={styles.keyName}>{apiKey.name}</span>
-                      {apiKey.lastUsed && (
-                        <Badge variant="success" size="sm">Active</Badge>
-                      )}
-                    </div>
-                    <div className={styles.keyValue}>
-                      <code>
-                        {visibleKeys.has(apiKey.id) ? apiKey.key : maskKey(apiKey.key)}
-                      </code>
-                      <button
-                        className={styles.keyAction}
-                        onClick={() => toggleKeyVisibility(apiKey.id)}
-                      >
-                        {visibleKeys.has(apiKey.id) ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
-                      <button
-                        className={styles.keyAction}
-                        onClick={() => copyKey(apiKey.key, apiKey.id)}
-                      >
-                        {copiedKey === apiKey.id ? <Check size={14} /> : <Copy size={14} />}
-                      </button>
-                    </div>
-                    <div className={styles.keyMeta}>
-                      <span>Created: {new Date(apiKey.createdAt).toLocaleDateString()}</span>
-                      {apiKey.lastUsed && (
-                        <span>Last used: {new Date(apiKey.lastUsed).toLocaleDateString()}</span>
-                      )}
-                    </div>
-                  </div>
-                  <button className={styles.deleteBtn}>
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              ))}
+            <div className={styles.emptyState}>
+              <Key size={48} />
+              <h3>No API keys yet</h3>
+              <p>Create your first API key to start integrating with the Intercept SDK.</p>
+              <Button variant="primary" icon={<Plus size={16} />}>
+                Create API Key
+              </Button>
             </div>
           </div>
         </div>
@@ -261,4 +181,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-

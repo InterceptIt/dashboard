@@ -6,42 +6,33 @@ import { Activity, Coins, Hash, AlertTriangle, ChevronRight, Zap, Clock, Trendin
 import { MetricCard } from '@/components/data-display';
 import { TraceRow } from '@/components/trace';
 import { Button, Badge } from '@/components/core';
-import { useTraces } from '@/lib/hooks';
-import { formatCompact, formatCurrency, formatPercentage } from '@/lib/utils';
+import { useTraces, useCostSummary, useModelUsage, useLatencyStats } from '@/lib/hooks';
+import { formatCompact, formatCurrency, formatPercentage, formatDuration } from '@/lib/utils';
 import styles from './page.module.css';
-
-// Mock data for sparklines
-const generateSparkline = (length: number = 12): number[] => {
-  const data: number[] = [];
-  let value = 50 + Math.random() * 50;
-  for (let i = 0; i < length; i++) {
-    value = Math.max(10, Math.min(100, value + (Math.random() - 0.5) * 20));
-    data.push(value);
-  }
-  return data;
-};
 
 export default function DashboardPage() {
   const { data: tracesData, isLoading: tracesLoading } = useTraces({ limit: 5 });
+  const { data: costSummary, isLoading: costLoading } = useCostSummary();
+  const { data: modelUsage, isLoading: modelsLoading } = useModelUsage();
+  const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats();
 
-  // Mock metrics (would come from analytics API)
-  const metrics = {
-    totalTraces: 12847,
-    totalTokens: 2100000,
-    totalCost: 847.2,
-    errorRate: 1.2,
-    tracesChange: 12,
-    tokensChange: 8,
-    costChange: 15,
-    errorRateChange: -0.3,
+  // Calculate error rate from traces
+  const errorCount = tracesData?.data?.filter(t => t.status === 'error').length || 0;
+  const totalCount = tracesData?.data?.length || 0;
+  const errorRate = totalCount > 0 ? (errorCount / totalCount) * 100 : 0;
+
+  // Model colors
+  const modelColors: Record<string, string> = {
+    'openai': 'var(--model-openai)',
+    'anthropic': 'var(--model-anthropic)',
+    'google': 'var(--model-google)',
+    'mistral': 'var(--model-mistral)',
   };
 
-  const modelUsage = [
-    { model: 'GPT-4', percentage: 65, color: 'var(--model-openai)' },
-    { model: 'Claude', percentage: 25, color: 'var(--model-anthropic)' },
-    { model: 'GPT-3.5', percentage: 8, color: 'var(--model-openai-legacy)' },
-    { model: 'Other', percentage: 2, color: 'var(--model-custom)' },
-  ];
+  const getModelColor = (provider: string, index: number) => {
+    const fallbackColors = ['var(--viz-cat-1)', 'var(--viz-cat-2)', 'var(--viz-cat-3)', 'var(--viz-cat-4)'];
+    return modelColors[provider?.toLowerCase()] || fallbackColors[index % fallbackColors.length];
+  };
 
   return (
     <div className={styles.page}>
@@ -57,37 +48,29 @@ export default function DashboardPage() {
       <div className={styles.metricsGrid}>
         <MetricCard
           title="Total Traces"
-          value={formatCompact(metrics.totalTraces)}
-          change={metrics.tracesChange}
-          changeLabel="vs prev period"
-          sparklineData={generateSparkline()}
+          value={costSummary ? formatCompact(tracesData?.pagination?.total || 0) : '-'}
           icon={<Activity size={16} />}
+          loading={costLoading}
         />
         <MetricCard
           title="Total Tokens"
-          value={formatCompact(metrics.totalTokens)}
-          change={metrics.tokensChange}
-          changeLabel="vs prev period"
-          sparklineData={generateSparkline()}
+          value={costSummary ? formatCompact(costSummary.total_tokens || 0) : '-'}
           icon={<Hash size={16} />}
+          loading={costLoading}
         />
         <MetricCard
           title="Total Cost"
-          value={formatCurrency(metrics.totalCost)}
-          change={metrics.costChange}
-          changeLabel="vs prev period"
-          sparklineData={generateSparkline()}
+          value={costSummary ? formatCurrency(costSummary.total_cost || 0) : '-'}
           icon={<Coins size={16} />}
           variant="warning"
+          loading={costLoading}
         />
         <MetricCard
           title="Error Rate"
-          value={formatPercentage(metrics.errorRate)}
-          change={metrics.errorRateChange}
-          changeLabel="vs prev period"
-          sparklineData={generateSparkline()}
+          value={formatPercentage(errorRate)}
           icon={<AlertTriangle size={16} />}
-          variant="error"
+          variant={errorRate > 5 ? 'error' : 'success'}
+          loading={tracesLoading}
         />
       </div>
 
@@ -99,29 +82,42 @@ export default function DashboardPage() {
             <h3 className={styles.cardTitle}>Token Usage by Model</h3>
           </div>
           <div className={styles.cardContent}>
-            <div className={styles.modelBars}>
-              {modelUsage.map((model) => (
-                <div key={model.model} className={styles.modelBar}>
-                  <div className={styles.modelInfo}>
-                    <span
-                      className={styles.modelDot}
-                      style={{ backgroundColor: model.color }}
-                    />
-                    <span className={styles.modelName}>{model.model}</span>
-                    <span className={styles.modelPercentage}>{model.percentage}%</span>
-                  </div>
-                  <div className={styles.barTrack}>
-                    <div
-                      className={styles.barFill}
-                      style={{
-                        width: `${model.percentage}%`,
-                        backgroundColor: model.color,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+            {modelsLoading ? (
+              <div className={styles.loading}>Loading models...</div>
+            ) : modelUsage && modelUsage.length > 0 ? (
+              <div className={styles.modelBars}>
+                {modelUsage.slice(0, 5).map((model, index) => {
+                  const totalTokens = modelUsage.reduce((sum, m) => sum + (m.total_tokens || 0), 0);
+                  const percentage = totalTokens > 0 ? Math.round((model.total_tokens / totalTokens) * 100) : 0;
+                  return (
+                    <div key={model.model} className={styles.modelBar}>
+                      <div className={styles.modelInfo}>
+                        <span
+                          className={styles.modelDot}
+                          style={{ backgroundColor: getModelColor(model.provider, index) }}
+                        />
+                        <span className={styles.modelName}>{model.model}</span>
+                        <span className={styles.modelPercentage}>{percentage}%</span>
+                      </div>
+                      <div className={styles.barTrack}>
+                        <div
+                          className={styles.barFill}
+                          style={{
+                            width: `${percentage}%`,
+                            backgroundColor: getModelColor(model.provider, index),
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <Activity size={24} />
+                <p>No model usage data yet</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -131,35 +127,44 @@ export default function DashboardPage() {
             <h3 className={styles.cardTitle}>Quick Stats</h3>
           </div>
           <div className={styles.cardContent}>
-            <div className={styles.quickStats}>
-              <div className={styles.quickStat}>
-                <span className={styles.quickStatIcon}>
-                  <Zap size={20} />
-                </span>
-                <div className={styles.quickStatInfo}>
-                  <span className={styles.quickStatValue}>1.24s</span>
-                  <span className={styles.quickStatLabel}>Avg Latency</span>
+            {latencyLoading ? (
+              <div className={styles.loading}>Loading stats...</div>
+            ) : latencyStats ? (
+              <div className={styles.quickStats}>
+                <div className={styles.quickStat}>
+                  <span className={styles.quickStatIcon}>
+                    <Zap size={20} />
+                  </span>
+                  <div className={styles.quickStatInfo}>
+                    <span className={styles.quickStatValue}>{formatDuration(latencyStats.avg || 0)}</span>
+                    <span className={styles.quickStatLabel}>Avg Latency</span>
+                  </div>
+                </div>
+                <div className={styles.quickStat}>
+                  <span className={styles.quickStatIcon}>
+                    <Clock size={20} />
+                  </span>
+                  <div className={styles.quickStatInfo}>
+                    <span className={styles.quickStatValue}>{formatDuration(latencyStats.p95 || 0)}</span>
+                    <span className={styles.quickStatLabel}>P95 Latency</span>
+                  </div>
+                </div>
+                <div className={styles.quickStat}>
+                  <span className={styles.quickStatIcon}>
+                    <TrendingUp size={20} />
+                  </span>
+                  <div className={styles.quickStatInfo}>
+                    <span className={styles.quickStatValue}>{formatPercentage(100 - errorRate)}</span>
+                    <span className={styles.quickStatLabel}>Success Rate</span>
+                  </div>
                 </div>
               </div>
-              <div className={styles.quickStat}>
-                <span className={styles.quickStatIcon}>
-                  <Clock size={20} />
-                </span>
-                <div className={styles.quickStatInfo}>
-                  <span className={styles.quickStatValue}>2.4s</span>
-                  <span className={styles.quickStatLabel}>P95 Latency</span>
-                </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <Clock size={24} />
+                <p>No latency data yet</p>
               </div>
-              <div className={styles.quickStat}>
-                <span className={styles.quickStatIcon}>
-                  <TrendingUp size={20} />
-                </span>
-                <div className={styles.quickStatInfo}>
-                  <span className={styles.quickStatValue}>98.8%</span>
-                  <span className={styles.quickStatLabel}>Success Rate</span>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -194,4 +199,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-

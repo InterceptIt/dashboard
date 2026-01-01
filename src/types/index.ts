@@ -114,9 +114,11 @@ export interface Session {
   start_time: string;
   last_activity: string;
   end_time?: string;
-  turns: number;
-  total_tokens: number;
-  total_cost: number;
+  turns?: number;
+  total_tokens?: number;
+  total_cost?: number;
+  duration_ms?: number;
+  context_window?: number;
   metadata?: Record<string, unknown>;
 }
 
@@ -132,6 +134,7 @@ export interface CostSummary {
   total_tokens: number;
   total_traces: number;
   avg_cost_per_trace: number;
+  llm_span_count?: number;
   period_start: string;
   period_end: string;
 }
