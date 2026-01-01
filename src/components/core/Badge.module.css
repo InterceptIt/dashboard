@@ -1,0 +1,72 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-primary);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+/* === Sizes === */
+.sm {
+  height: 20px;
+  padding: 0 6px;
+  font-size: var(--text-xs);
+}
+
+.md {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--text-sm);
+}
+
+/* === Variants === */
+.default {
+  background-color: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+
+.success {
+  background-color: rgba(5, 150, 105, 0.1);
+  color: var(--accent-success);
+}
+
+.warning {
+  background-color: rgba(217, 119, 6, 0.1);
+  color: var(--accent-warning);
+}
+
+.error {
+  background-color: rgba(220, 38, 38, 0.1);
+  color: var(--accent-error);
+}
+
+.info {
+  background-color: rgba(37, 99, 235, 0.1);
+  color: var(--accent-info);
+}
+
+.outline {
+  background-color: transparent;
+  border: var(--border-default);
+  color: var(--ink-muted);
+}
+
+/* === Dot === */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.info .dot {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+

@@ -1,0 +1,80 @@
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-sunken) 25%,
+    var(--surface-base) 50%,
+    var(--surface-sunken) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.text {
+  border-radius: var(--radius-sm);
+  height: 16px;
+}
+
+.circular {
+  border-radius: 50%;
+}
+
+.rectangular {
+  border-radius: var(--radius-md);
+}
+
+/* === Card Skeleton === */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+/* === Trace Row Skeleton === */
+.traceRow {
+  display: grid;
+  grid-template-columns: 1fr 100px 200px;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.traceRowMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.traceRowStats {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.traceList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* === Chart Skeleton === */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+

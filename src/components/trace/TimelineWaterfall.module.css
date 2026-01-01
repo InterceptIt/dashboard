@@ -1,0 +1,120 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legendDot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-sm);
+}
+
+.legendLabel {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  text-transform: capitalize;
+}
+
+.timeline {
+  position: relative;
+  overflow-x: auto;
+}
+
+.timeAxis {
+  position: relative;
+  height: 24px;
+  border-bottom: var(--border-subtle);
+}
+
+.timeLabel {
+  position: absolute;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--mono-xs);
+  color: var(--ink-subtle);
+}
+
+.row {
+  cursor: pointer;
+  transition: fill var(--transition-fast);
+}
+
+.row:hover {
+  fill: rgba(30, 58, 95, 0.04);
+}
+
+.label {
+  font-size: var(--text-sm);
+  fill: var(--ink-base);
+  cursor: pointer;
+  dominant-baseline: middle;
+}
+
+.bar {
+  cursor: pointer;
+  transition: opacity var(--transition-fast);
+}
+
+.bar:hover {
+  opacity: 0.8;
+}
+
+.durationLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ink-inverse);
+  pointer-events: none;
+  dominant-baseline: middle;
+}
+
+.tooltip {
+  background-color: var(--ink-base) !important;
+  border-radius: var(--radius-md) !important;
+  padding: var(--space-3) !important;
+  box-shadow: var(--elevation-4) !important;
+}
+
+.tooltipContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--ink-inverse);
+  font-size: var(--text-sm);
+}
+
+.tooltipContent strong {
+  font-weight: 600;
+}
+
+.tooltipMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-xs);
+  opacity: 0.8;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  color: var(--ink-subtle);
+}
+

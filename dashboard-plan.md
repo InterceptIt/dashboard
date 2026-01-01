@@ -299,9 +299,20 @@ Drawing from Datadog's excellence in observability UX:
 
 | Technology | Purpose |
 |------------|---------|
-| **SSE (native EventSource)** | Live trace streaming |
-| **use-sse** | React hook for SSE connections |
+| **RabbitMQ + WebSocket** | Real-time event streaming via STOMP over WebSocket |
+| **@stomp/stompjs** | STOMP client for WebSocket communication with RabbitMQ |
 | **React Suspense** | Streaming UI with loading states |
+
+**RabbitMQ Event Types (from server):**
+| Event | Description |
+|-------|-------------|
+| `trace.created` | New trace started |
+| `trace.updated` | Trace metadata updated |
+| `trace.completed` | Trace finished (success/error) |
+| `span.created` | New span started |
+| `span.updated` | Span metadata updated |
+| `span.completed` | Span finished |
+| `event.logged` | Decision/thought logged |
 
 ### 3.8 Developer Experience
 
@@ -470,7 +481,8 @@ dashboard/
 │   │   │   └── analytics.ts
 │   │   ├── hooks/                    # Custom hooks
 │   │   │   ├── useTraces.ts
-│   │   │   ├── useSSE.ts
+│   │   │   ├── useWebSocket.ts       # RabbitMQ STOMP WebSocket connection
+│   │   │   ├── useRealTimeEvents.ts  # Subscribe to RabbitMQ events
 │   │   │   ├── useTimeRange.ts
 │   │   │   └── useFilters.ts
 │   │   ├── utils/                    # Pure utilities
@@ -508,7 +520,91 @@ dashboard/
 └── README.md
 ```
 
-### 4.2 State Management Architecture
+### 4.2 Backend API Reference (from Server Swagger)
+
+The dashboard consumes the following REST API endpoints from the backend:
+
+#### Trace Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/traces` | Create a new trace |
+| `GET` | `/traces` | List traces with filters (status, time range, tags, user, session) |
+| `GET` | `/traces/{traceId}` | Get single trace with spans tree |
+| `PATCH` | `/traces/{traceId}` | Update trace status/output/metadata |
+| `GET` | `/traces/{traceId}/graph` | Get DAG representation (JSON, DOT, Mermaid) |
+| `GET` | `/traces/{traceId}/stats` | Get span statistics for trace |
+| `GET` | `/traces/{traceId}/validate` | Validate trace hierarchy |
+| `GET` | `/traces/{traceId}/spans` | Get paginated spans |
+
+#### Span Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/traces/{traceId}/spans` | Create span within trace |
+| `PATCH` | `/spans/{spanId}?trace_id=` | Update span (status, output, tokens, cost) |
+| `GET` | `/spans/{spanId}/children?trace_id=` | Get child spans |
+| `POST` | `/spans/{spanId}/events` | Add event to span |
+
+#### LLM Utility Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/llm/parse` | Parse raw LLM response (auto-detect provider) |
+| `POST` | `/llm/tokens` | Count tokens for text or messages |
+| `POST` | `/llm/cost` | Calculate cost for token usage |
+| `POST` | `/llm/detect` | Detect LLM provider from response |
+
+#### Analytics Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/analytics/costs` | Daily cost breakdown by model |
+| `GET` | `/analytics/costs/summary` | Total cost summary for period |
+| `GET` | `/analytics/costs/breakdown` | Cost grouped by model or provider |
+| `GET` | `/analytics/tokens` | Token usage over time (hour/day) |
+| `GET` | `/analytics/models` | Model usage statistics |
+| `GET` | `/analytics/latency` | Latency percentiles (p50, p90, p95, p99) |
+| `GET` | `/analytics/tools` | Tool call statistics |
+| `GET` | `/analytics/pricing` | All available model pricing |
+
+#### RAG Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/rag/retrieval` | Create retrieval span |
+| `PATCH` | `/rag/retrieval/{spanId}?trace_id=` | Complete retrieval with results |
+| `POST` | `/rag/reranking` | Create reranking span |
+| `PATCH` | `/rag/reranking/{spanId}?trace_id=` | Complete reranking with results |
+| `POST` | `/rag/embedding` | Create embedding span |
+| `PATCH` | `/rag/embedding/{spanId}?trace_id=` | Complete embedding span |
+| `POST` | `/rag/decision` | Log decision point |
+| `POST` | `/rag/thought` | Log thought/reasoning step |
+| `POST` | `/rag/chain-of-thought` | Log complete chain of thought |
+| `GET` | `/rag/stats/{traceId}` | Get RAG pipeline statistics |
+| `GET` | `/rag/decisions/{spanId}?trace_id=` | Get decisions for span |
+| `GET` | `/rag/thoughts/{spanId}?trace_id=` | Get thoughts for span |
+
+#### RAG Analytics Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/rag/analytics/retrieval` | Retrieval statistics |
+| `GET` | `/rag/analytics/cache` | Cache hit/miss statistics |
+| `GET` | `/rag/analytics/reranking` | Reranking statistics |
+| `GET` | `/rag/analytics/vector-db` | Vector database performance |
+| `GET` | `/rag/analytics/summary` | Document retrieval summary |
+| `GET` | `/rag/analytics/decisions` | Decision/thought statistics |
+
+#### Health Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/health` | Basic health check |
+| `GET` | `/ready` | Readiness check (DB, buffer, RabbitMQ) |
+| `GET` | `/stats` | Server statistics (buffer, cache, RabbitMQ) |
+
+### 4.3 State Management Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -528,10 +624,11 @@ dashboard/
 │                                    ▼                                         │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
 │   │                        Streaming State                               │   │
-│   │                      (SSE + React State)                             │   │
+│   │                  (RabbitMQ WebSocket + React State)                  │   │
 │   │                                                                      │   │
-│   │   • Live trace updates                                              │   │
-│   │   • Real-time span completion                                       │   │
+│   │   • Live trace updates (trace.created/updated/completed)            │   │
+│   │   • Real-time span completion (span.created/updated/completed)      │   │
+│   │   • Event logging (event.logged)                                    │   │
 │   │   • Connection status                                               │   │
 │   └─────────────────────────────────────────────────────────────────────┘   │
 │                                    │                                         │
@@ -560,7 +657,7 @@ dashboard/
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.3 Data Fetching Patterns
+### 4.4 Data Fetching Patterns
 
 #### Server Components (Default)
 
@@ -589,11 +686,11 @@ Page Request
 │   ────────────                 ─────────────────                          │
 │                                                                           │
 │   ┌─────────────┐              ┌─────────────┐                           │
-│   │  useQuery   │              │   SSE Hook  │                           │
-│   │ (TanStack)  │              │  (EventSource)                          │
+│   │  useQuery   │              │  WebSocket  │                           │
+│   │ (TanStack)  │              │   (STOMP)   │                           │
 │   └──────┬──────┘              └──────┬──────┘                           │
 │          │                            │                                   │
-│          │ Initial data               │ Real-time events                  │
+│          │ Initial data               │ RabbitMQ events                   │
 │          ▼                            ▼                                   │
 │   ┌─────────────────────────────────────────────────────────────────┐    │
 │   │                      Query Cache                                 │    │
@@ -1075,27 +1172,64 @@ Page Request
 
 ## 7. Real-Time & Streaming
 
-### 7.1 SSE Connection Management
+### 7.1 RabbitMQ WebSocket Connection Management
+
+The backend publishes real-time events to RabbitMQ. The dashboard connects via a WebSocket gateway (STOMP over WebSocket) to subscribe to these events for live updates.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│                        Real-Time Update Flow                                  │
+│                     Real-Time Update Flow (RabbitMQ)                          │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │                                                                               │
 │   ┌───────────────┐     ┌───────────────┐     ┌───────────────────────────┐  │
-│   │  SSE Hook     │────▶│  Event Buffer │────▶│  TanStack Query Cache     │  │
-│   │  (useSSE)     │     │  (debounced)  │     │  (merge updates)          │  │
+│   │  WebSocket    │────▶│  Event Buffer │────▶│  TanStack Query Cache     │  │
+│   │  (STOMP)      │     │  (debounced)  │     │  (merge updates)          │  │
 │   └───────────────┘     └───────────────┘     └───────────────────────────┘  │
 │          │                                                │                   │
-│          │                                                │                   │
-│          ▼                                                ▼                   │
-│   ┌───────────────┐                              ┌───────────────────────┐   │
-│   │  Connection   │                              │  React Re-render      │   │
-│   │  Status UI    │                              │  (optimized)          │   │
-│   └───────────────┘                              └───────────────────────┘   │
+│          │ RabbitMQ Events:                               │                   │
+│          │ • trace.created/updated/completed              ▼                   │
+│          │ • span.created/updated/completed      ┌───────────────────────┐   │
+│          │ • event.logged                        │  React Re-render      │   │
+│          ▼                                       │  (optimized)          │   │
+│   ┌───────────────┐                              └───────────────────────┘   │
+│   │  Connection   │                                                          │
+│   │  Status UI    │                                                          │
+│   └───────────────┘                                                          │
 │                                                                               │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+#### RabbitMQ Event Message Envelope
+
+All events from RabbitMQ follow this envelope structure:
+
+```typescript
+interface EventMessage<T = unknown> {
+  id: string;           // Unique event ID (UUID)
+  type: EventType;      // Event type (e.g., 'trace.created')
+  timestamp: string;    // ISO 8601 timestamp
+  projectId: string;    // Project ID for filtering
+  data: T;              // Event payload (Trace, Span, etc.)
+}
+
+type EventType =
+  | 'trace.created'
+  | 'trace.updated'
+  | 'trace.completed'
+  | 'span.created'
+  | 'span.updated'
+  | 'span.completed'
+  | 'event.logged';
+```
+
+#### RabbitMQ Configuration
+
+| Setting | Value | Description |
+|---------|-------|-------------|
+| Exchange | `intercept.events` | Topic exchange for all events |
+| Routing Key | Event type (e.g., `trace.created`) | Used for topic filtering |
+| Dead Letter Exchange | `intercept.dlx` | Failed message handling |
+| Message TTL | 24 hours | Dead letter queue retention |
 
 ### 7.2 Update Strategies
 
@@ -1167,24 +1301,24 @@ Page Request
 #### Week 1-2: Core Setup
 
 **Deliverables:**
-- [ ] Next.js 14 project initialization
-- [ ] vanilla-extract configuration
-- [ ] Design token system (`tokens.css.ts`)
-- [ ] Base component primitives (Button, Input, Select)
-- [ ] Layout shell (Sidebar, Header)
-- [ ] TanStack Query setup
-- [ ] API client scaffold
+- [x] Next.js 14 project initialization
+- [x] vanilla-extract configuration (using CSS Modules instead for simpler setup)
+- [x] Design token system (`globals.css` with CSS custom properties)
+- [x] Base component primitives (Button, Input, Select)
+- [x] Layout shell (Sidebar, Header)
+- [x] TanStack Query setup
+- [x] API client scaffold
 - [ ] Storybook configuration
 
 #### Week 3-4: Trace List MVP
 
 **Deliverables:**
-- [ ] Trace list page with mock data
-- [ ] TraceRow component
-- [ ] Basic filtering (status, time range)
-- [ ] SSE connection hook
-- [ ] Real-time trace updates
-- [ ] Pagination
+- [x] Trace list page with mock data
+- [x] TraceRow component
+- [x] Basic filtering (status, time range)
+- [x] RabbitMQ WebSocket connection hook (STOMP)
+- [x] Real-time trace updates via RabbitMQ events
+- [x] Pagination
 
 **Success Criteria:**
 - ✅ Traces appear in list within 100ms of creation
@@ -1198,22 +1332,22 @@ Page Request
 #### Week 5-6: Span Tree
 
 **Deliverables:**
-- [ ] Trace detail page
-- [ ] SpanTree component (collapsible)
-- [ ] SpanNode with type icons
-- [ ] SpanDetail panel
-- [ ] Input/Output JSON viewer
-- [ ] Token breakdown table
+- [x] Trace detail page
+- [x] SpanTree component (collapsible)
+- [x] SpanNode with type icons
+- [x] SpanDetail panel
+- [x] Input/Output JSON viewer
+- [x] Token breakdown table
 
 #### Week 7-8: Timeline & Graph
 
 **Deliverables:**
-- [ ] TimelineWaterfall (Visx)
-- [ ] Timeline row interactions
-- [ ] ExecutionGraph (ReactFlow)
-- [ ] Graph node styling
-- [ ] Minimap and controls
-- [ ] Tab navigation between views
+- [x] TimelineWaterfall (Visx)
+- [x] Timeline row interactions
+- [x] ExecutionGraph (ReactFlow)
+- [x] Graph node styling
+- [x] Minimap and controls
+- [x] Tab navigation between views
 
 **Success Criteria:**
 - ✅ 1000-span trace renders in <500ms
@@ -1227,21 +1361,21 @@ Page Request
 #### Week 9-10: LLM-Specific UI
 
 **Deliverables:**
-- [ ] LLM span detail view (model, tokens, cost)
-- [ ] Token breakdown visualization
-- [ ] Cost calculation display
-- [ ] Tool call timeline
-- [ ] Prompt/completion syntax highlighting
+- [x] LLM span detail view (model, tokens, cost)
+- [x] Token breakdown visualization
+- [x] Cost calculation display
+- [x] Tool call timeline
+- [x] Prompt/completion syntax highlighting
 
 #### Week 11-12: Analytics Dashboard
 
 **Deliverables:**
-- [ ] Dashboard overview page
-- [ ] MetricCard with sparklines
-- [ ] CostTrendChart (ECharts)
-- [ ] Model distribution charts
-- [ ] Cost analytics page
-- [ ] Usage analytics page
+- [x] Dashboard overview page
+- [x] MetricCard with sparklines
+- [x] CostTrendChart (Recharts - using SVG)
+- [x] Model distribution charts
+- [x] Cost analytics page
+- [x] Usage analytics page
 
 **Success Criteria:**
 - ✅ Dashboard loads in <1s
@@ -1255,23 +1389,23 @@ Page Request
 #### Week 13-14: Session Management
 
 **Deliverables:**
-- [ ] Session list page
-- [ ] Session detail page
-- [ ] ConversationReplay component
-- [ ] ContextUsageChart
-- [ ] Turn-by-turn navigation
+- [x] Session list page
+- [x] Session detail page
+- [x] ConversationReplay component
+- [x] ContextUsageChart
+- [x] Turn-by-turn navigation
 
 #### Week 15-16: Polish & SDK Docs
 
 **Deliverables:**
-- [ ] Command palette (⌘K)
-- [ ] Global search
-- [ ] Keyboard shortcuts
-- [ ] Empty states
-- [ ] Error states
-- [ ] Loading skeletons
-- [ ] SDK integration guide UI
-- [ ] Setup wizard
+- [x] Command palette (⌘K)
+- [x] Global search
+- [x] Keyboard shortcuts
+- [x] Empty states
+- [x] Error states
+- [x] Loading skeletons
+- [x] SDK integration guide UI
+- [x] Setup wizard
 
 **Success Criteria:**
 - ✅ Full keyboard navigation

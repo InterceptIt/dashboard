@@ -1,0 +1,128 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* === Header === */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  margin: var(--space-1) 0 0;
+}
+
+/* === Sessions List === */
+.sessionsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* === Session Card === */
+.sessionCard {
+  display: grid;
+  grid-template-columns: 1fr auto 32px;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.sessionCard:hover {
+  border-color: var(--ink-disabled);
+  box-shadow: var(--elevation-2);
+}
+
+/* === Session Main === */
+.sessionMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sessionHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sessionName {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink-base);
+}
+
+.sessionMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+/* === Session Stats === */
+.sessionStats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 60px;
+}
+
+.statValue {
+  font-family: var(--font-mono);
+  font-size: var(--mono-lg);
+  font-weight: 600;
+  color: var(--ink-base);
+}
+
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+}
+
+/* === Arrow === */
+.sessionArrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-subtle);
+  transition: transform var(--transition-fast);
+}
+
+.sessionCard:hover .sessionArrow {
+  transform: translateX(2px);
+  color: var(--ink-muted);
+}
+

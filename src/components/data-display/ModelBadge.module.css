@@ -1,0 +1,42 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* === Sizes === */
+.sm {
+  font-size: var(--mono-sm);
+}
+
+.md {
+  font-size: var(--mono-base);
+}
+
+/* === Dot === */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--model-color);
+  flex-shrink: 0;
+}
+
+.sm .dot {
+  width: 5px;
+  height: 5px;
+}
+
+/* === Name === */
+.name {
+  color: var(--ink-base);
+}
+
+/* === Provider === */
+.provider {
+  color: var(--ink-subtle);
+  font-size: var(--mono-xs);
+}
+

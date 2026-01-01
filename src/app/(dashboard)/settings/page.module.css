@@ -1,0 +1,293 @@
+.page {
+  max-width: 1000px;
+}
+
+/* === Header === */
+.header {
+  margin-bottom: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-2);
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+/* === Tabs === */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  width: fit-content;
+  margin-bottom: var(--space-6);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--ink-base);
+}
+
+.tab.active {
+  background-color: var(--surface-elevated);
+  color: var(--accent-primary);
+  box-shadow: var(--elevation-1);
+}
+
+/* === Content === */
+.content {
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+/* === Section === */
+.section {
+  /* Container */
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.sectionTitle {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.sectionDescription {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  margin: 0 0 var(--space-6);
+}
+
+.setupLink {
+  text-decoration: none;
+}
+
+/* === Keys List === */
+.keysList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.keyCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.keyInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.keyHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keyName {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-base);
+}
+
+.keyValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keyValue code {
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  color: var(--ink-base);
+}
+
+.keyAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  background: none;
+  border: none;
+  color: var(--ink-subtle);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.keyAction:hover {
+  color: var(--ink-base);
+  background-color: var(--surface-elevated);
+}
+
+.keyMeta {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+}
+
+.deleteBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: none;
+  border: none;
+  color: var(--ink-subtle);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.deleteBtn:hover {
+  color: var(--accent-error);
+  background-color: rgba(220, 38, 38, 0.1);
+}
+
+/* === Language Toggle === */
+.languageToggle {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  width: fit-content;
+  margin-bottom: var(--space-6);
+}
+
+.languageBtn {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.languageBtn:hover {
+  color: var(--ink-base);
+}
+
+.languageBtn.active {
+  background-color: var(--surface-elevated);
+  color: var(--accent-primary);
+  box-shadow: var(--elevation-1);
+}
+
+/* === Guide Section === */
+.guideSection {
+  margin-bottom: var(--space-8);
+}
+
+.guideSectionTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-4);
+}
+
+/* === Features === */
+.featureGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+
+.featureCard {
+  padding: var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.featureIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background-color: rgba(30, 58, 95, 0.08);
+  border-radius: var(--radius-md);
+  color: var(--accent-primary);
+  margin-bottom: var(--space-3);
+}
+
+.featureTitle {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-1);
+}
+
+.featureDescription {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+/* === Doc Links === */
+.docLinks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.docLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  color: var(--ink-base);
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.docLink:hover {
+  background-color: rgba(30, 58, 95, 0.08);
+}
+
+.docLink svg {
+  color: var(--ink-subtle);
+}
+

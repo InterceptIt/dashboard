@@ -1,0 +1,92 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-base);
+}
+
+.inputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-primary);
+  font-size: var(--text-base);
+  color: var(--ink-base);
+  background-color: var(--surface-elevated);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.input::placeholder {
+  color: var(--ink-subtle);
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--ink-subtle);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+}
+
+.input:disabled {
+  background-color: var(--surface-sunken);
+  color: var(--ink-disabled);
+  cursor: not-allowed;
+}
+
+.hasError .input {
+  border-color: var(--accent-error);
+}
+
+.hasError .input:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.hasLeftIcon {
+  padding-left: 36px;
+}
+
+.hasRightIcon {
+  padding-right: 36px;
+}
+
+.icon {
+  position: absolute;
+  left: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-subtle);
+  pointer-events: none;
+}
+
+.icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.iconRight {
+  left: auto;
+  right: var(--space-3);
+}
+
+.error {
+  font-size: var(--text-xs);
+  color: var(--accent-error);
+}
+

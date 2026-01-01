@@ -1,0 +1,102 @@
+// =============================================================================
+// Intercept Dashboard - API Client
+// =============================================================================
+
+import type { ApiResponse } from '@/types';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://0.0.0.0:8080/api/v1';
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY || 'dev-api-key';
+
+interface RequestConfig extends Omit<RequestInit, 'body'> {
+  body?: Record<string, unknown> | unknown[];
+  params?: Record<string, string | number | boolean | undefined>;
+}
+
+class ApiClient {
+  private baseUrl: string;
+  private apiKey: string;
+
+  constructor(baseUrl: string, apiKey: string) {
+    this.baseUrl = baseUrl;
+    this.apiKey = apiKey;
+  }
+
+  private buildUrl(endpoint: string, params?: Record<string, string | number | boolean | undefined>): string {
+    const url = new URL(`${this.baseUrl}${endpoint}`);
+    
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined) {
+          url.searchParams.append(key, String(value));
+        }
+      });
+    }
+    
+    return url.toString();
+  }
+
+  private async request<T>(endpoint: string, config: RequestConfig = {}): Promise<ApiResponse<T>> {
+    const { body, params, ...init } = config;
+    
+    const url = this.buildUrl(endpoint, params);
+    
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      'X-API-Key': this.apiKey,
+      ...init.headers,
+    };
+
+    try {
+      const response = await fetch(url, {
+        ...init,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return {
+          success: false,
+          error: {
+            code: data.error || 'UNKNOWN_ERROR',
+            message: data.message || 'An unknown error occurred',
+            details: data.details,
+          },
+        };
+      }
+
+      return {
+        success: true,
+        data: data.data ?? data,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: error instanceof Error ? error.message : 'Network request failed',
+        },
+      };
+    }
+  }
+
+  async get<T>(endpoint: string, params?: Record<string, string | number | boolean | undefined>): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, { method: 'GET', params });
+  }
+
+  async post<T, B = Record<string, unknown>>(endpoint: string, body?: B, params?: Record<string, string | number | boolean | undefined>): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, { method: 'POST', body: body as Record<string, unknown>, params });
+  }
+
+  async patch<T, B = Record<string, unknown>>(endpoint: string, body?: B, params?: Record<string, string | number | boolean | undefined>): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, { method: 'PATCH', body: body as Record<string, unknown>, params });
+  }
+
+  async delete<T>(endpoint: string, params?: Record<string, string | number | boolean | undefined>): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, { method: 'DELETE', params });
+  }
+}
+
+export const apiClient = new ApiClient(API_BASE_URL, API_KEY);
+
