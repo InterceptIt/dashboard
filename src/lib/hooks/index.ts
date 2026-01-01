@@ -3,6 +3,8 @@
 // =============================================================================
 
 export * from './use-traces';
+export * from './use-sessions';
 export * from './use-analytics';
+export * from './use-rag';
 export * from './use-websocket';
 

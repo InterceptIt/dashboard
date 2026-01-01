@@ -88,6 +88,44 @@ export interface UpdateSpanPayload {
   metadata?: Record<string, unknown>;
 }
 
+// === Span Event Types ===
+export type EventLevel = 'debug' | 'info' | 'warning' | 'error';
+
+export interface SpanEvent {
+  id: string;
+  span_id: string;
+  trace_id: string;
+  name: string;
+  level: EventLevel;
+  message?: string;
+  timestamp: string;
+  metadata?: Record<string, unknown>;
+}
+
+// === Session Types ===
+export type SessionStatus = 'active' | 'completed' | 'expired';
+
+export interface Session {
+  session_id: string;
+  project_id: string;
+  user_id?: string;
+  name?: string;
+  status: SessionStatus;
+  start_time: string;
+  last_activity: string;
+  end_time?: string;
+  turns: number;
+  total_tokens: number;
+  total_cost: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CreateSessionPayload {
+  name?: string;
+  user_id?: string;
+  metadata?: Record<string, unknown>;
+}
+
 // === Analytics Types ===
 export interface CostSummary {
   total_cost: number;

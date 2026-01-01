@@ -17,11 +17,22 @@ export interface AnalyticsParams {
   granularity?: 'hour' | 'day' | 'week';
 }
 
+// Default date range: last 30 days
+function getDefaultDateRange() {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  return {
+    start_time: thirtyDaysAgo.toISOString(),
+    end_time: now.toISOString(),
+  };
+}
+
 // Helper to convert params to query params
 function toQueryParams(params: AnalyticsParams): Record<string, string | undefined> {
+  const defaultRange = getDefaultDateRange();
   return {
-    start_time: params.start_time,
-    end_time: params.end_time,
+    start_time: params.start_time ?? defaultRange.start_time,
+    end_time: params.end_time ?? defaultRange.end_time,
     granularity: params.granularity,
   };
 }

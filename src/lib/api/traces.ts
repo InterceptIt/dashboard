@@ -18,16 +18,30 @@ export interface ListTracesParams extends TraceFilters {
   sort_order?: 'asc' | 'desc';
 }
 
+// Default date range: last 30 days
+function getDefaultDateRange() {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  return {
+    start_time: thirtyDaysAgo.toISOString(),
+    end_time: now.toISOString(),
+  };
+}
+
 export const tracesApi = {
   /**
    * List traces with optional filters
    */
   async list(params: ListTracesParams = {}) {
+    const defaultRange = getDefaultDateRange();
+    
     const queryParams: Record<string, string | number | boolean | undefined> = {
       limit: params.limit ?? 50,
       offset: params.offset ?? 0,
       sort_by: params.sort_by ?? 'start_time',
       sort_order: params.sort_order ?? 'desc',
+      start_time: params.start_time ?? defaultRange.start_time,
+      end_time: params.end_time ?? defaultRange.end_time,
     };
 
     if (params.status?.length) {
@@ -44,12 +58,6 @@ export const tracesApi = {
     }
     if (params.session_id) {
       queryParams.session_id = params.session_id;
-    }
-    if (params.start_time) {
-      queryParams.start_time = params.start_time;
-    }
-    if (params.end_time) {
-      queryParams.end_time = params.end_time;
     }
     if (params.search) {
       queryParams.search = params.search;
