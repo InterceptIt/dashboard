@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sessionsApi, type ListSessionsParams } from '@/lib/api/sessions';
 import type { CreateSessionPayload } from '@/types';
 
@@ -12,6 +12,7 @@ export const sessionKeys = {
   all: ['sessions'] as const,
   lists: () => [...sessionKeys.all, 'list'] as const,
   list: (params: ListSessionsParams) => [...sessionKeys.lists(), params] as const,
+  infinite: (params: Omit<ListSessionsParams, 'offset'>) => [...sessionKeys.lists(), 'infinite', params] as const,
   details: () => [...sessionKeys.all, 'detail'] as const,
   detail: (id: string) => [...sessionKeys.details(), id] as const,
   messages: (id: string) => [...sessionKeys.detail(id), 'messages'] as const,
@@ -20,7 +21,7 @@ export const sessionKeys = {
 };
 
 /**
- * Hook to fetch a list of sessions
+ * Hook to fetch a list of sessions (single page)
  */
 export function useSessions(params: ListSessionsParams = {}) {
   return useQuery({
@@ -32,6 +33,30 @@ export function useSessions(params: ListSessionsParams = {}) {
       }
       return response.data!;
     },
+  });
+}
+
+/**
+ * Hook to fetch sessions with infinite scroll
+ */
+export function useInfiniteSessions(params: Omit<ListSessionsParams, 'offset'> = {}) {
+  const limit = params.limit ?? 20;
+  
+  return useInfiniteQuery({
+    queryKey: sessionKeys.infinite(params),
+    queryFn: async ({ pageParam = 0 }) => {
+      const response = await sessionsApi.list({ ...params, limit, offset: pageParam });
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch sessions');
+      }
+      return response.data!;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      if (!lastPage.pagination?.has_more) return undefined;
+      return allPages.length * limit;
+    },
+    refetchInterval: 10000,
   });
 }
 

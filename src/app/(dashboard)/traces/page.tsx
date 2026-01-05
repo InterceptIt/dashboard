@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import { Search, RefreshCw } from 'lucide-react';
 import { Input, Button, Badge } from '@/components/core';
 import { TraceList, TraceFilters } from '@/components/trace';
-import { useTraces } from '@/lib/hooks';
+import { useInfiniteTraces } from '@/lib/hooks';
 import type { TraceStatus } from '@/types';
 import styles from './page.module.css';
 
@@ -13,14 +13,53 @@ export default function TracesPage() {
   const [selectedStatuses, setSelectedStatuses] = React.useState<TraceStatus[]>([]);
   const [selectedModels, setSelectedModels] = React.useState<string[]>([]);
   const [selectedTags, setSelectedTags] = React.useState<string[]>([]);
+  
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, refetch, isFetching } = useTraces({
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+    isFetching,
+  } = useInfiniteTraces({
     limit: 50,
     status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
     models: selectedModels.length > 0 ? selectedModels : undefined,
     tags: selectedTags.length > 0 ? selectedTags : undefined,
     search: search || undefined,
   });
+
+  // Flatten all pages into a single array
+  const traces = data?.pages.flatMap((page) => page.data) ?? [];
+  const totalCount = data?.pages[0]?.pagination?.total ?? 0;
+
+  // Intersection Observer for infinite scroll
+  const handleObserver = useCallback(
+    (entries: IntersectionObserverEntry[]) => {
+      const [target] = entries;
+      if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
+    },
+    [hasNextPage, isFetchingNextPage, fetchNextPage]
+  );
+
+  useEffect(() => {
+    const element = loadMoreRef.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(handleObserver, {
+      root: null,
+      rootMargin: '100px',
+      threshold: 0,
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [handleObserver]);
 
   const handleClearFilters = () => {
     setSelectedStatuses([]);
@@ -47,7 +86,7 @@ export default function TracesPage() {
             variant="secondary"
             icon={<RefreshCw size={14} />}
             onClick={() => refetch()}
-            loading={isFetching}
+            loading={isFetching && !isFetchingNextPage}
           >
             Refresh
           </Button>
@@ -56,18 +95,16 @@ export default function TracesPage() {
 
       {/* Search Bar */}
       <div className={styles.searchBar}>
-        <div className={styles.searchWrapper}>
-          <Input
-            placeholder="Search traces by name, user, or session..."
-            icon={<Search size={16} />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <Input
+          placeholder="Search traces by name, user, or session..."
+          icon={<Search size={16} />}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <div className={styles.searchMeta}>
-          {data?.pagination && (
+          {totalCount > 0 && (
             <span className={styles.resultCount}>
-              Showing {data.data.length} of {data.pagination.total.toLocaleString()} traces
+              Showing {traces.length} of {totalCount.toLocaleString()} traces
             </span>
           )}
           {activeFilterCount > 0 && (
@@ -96,13 +133,23 @@ export default function TracesPage() {
         {/* Trace List */}
         <div className={styles.listContainer}>
           <TraceList
-            traces={data?.data || []}
+            traces={traces}
             loading={isLoading}
-            hasMore={data?.pagination?.has_more}
+            hasMore={hasNextPage}
+            loadingMore={isFetchingNextPage}
           />
+          
+          {/* Infinite scroll trigger */}
+          <div ref={loadMoreRef} className={styles.loadTrigger}>
+            {isFetchingNextPage && (
+              <div className={styles.loadingMore}>
+                <RefreshCw size={16} className="animate-spin" />
+                <span>Loading more traces...</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
   );
 }
-

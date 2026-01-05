@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* === Header === */
@@ -35,24 +37,26 @@
 .searchBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
+  width: 100%;
 }
 
-.searchWrapper {
+.searchBar > div:first-child {
   flex: 1;
-  max-width: 480px;
+  min-width: 0;
 }
 
 .searchMeta {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex-shrink: 0;
 }
 
 .resultCount {
   font-size: var(--text-sm);
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 /* === Content === */
@@ -61,26 +65,90 @@
   grid-template-columns: 280px 1fr;
   gap: var(--space-5);
   align-items: start;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
+.sidebar {
+  position: relative;
+  top: 0;
+  flex-shrink: 0;
+}
+
+.listContainer {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* === Infinite Scroll === */
+.loadTrigger {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) 0;
+  min-height: 60px;
+}
+
+.loadingMore {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.loadingMore svg {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* === Responsive === */
 @media (max-width: 1024px) {
   .content {
     grid-template-columns: 1fr;
+    gap: var(--space-4);
   }
 
   .sidebar {
+    position: relative;
+    top: auto;
+    max-height: none;
     order: 2;
+  }
+
+  .listContainer {
+    order: 1;
+  }
+
+  .searchBar > div:first-child {
+    min-width: 250px;
+    max-width: 100%;
   }
 }
 
-/* === Sidebar === */
-.sidebar {
-  position: sticky;
-  top: calc(var(--header-height) + var(--space-6));
-}
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-/* === List Container === */
-.listContainer {
-  min-width: 0;
+  .searchBar {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .searchBar > div:first-child {
+    width: 100%;
+  }
+
+  .searchMeta {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 

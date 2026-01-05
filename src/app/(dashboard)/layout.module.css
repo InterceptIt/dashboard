@@ -1,16 +1,19 @@
 .layout {
   min-height: 100vh;
   background-color: var(--surface-base);
+  overflow-x: hidden;
 }
 
 .main {
   padding-top: var(--header-height);
   transition: margin-left var(--transition-slow);
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 .content {
   padding: var(--space-6);
   max-width: 1600px;
+  overflow-x: hidden;
 }
 

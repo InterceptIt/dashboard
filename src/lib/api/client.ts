@@ -54,22 +54,36 @@ class ApiClient {
         body: body ? JSON.stringify(body) : undefined,
       });
 
-      const data = await response.json();
+      const responseData = await response.json();
 
       if (!response.ok) {
         return {
           success: false,
           error: {
-            code: data.error || 'UNKNOWN_ERROR',
-            message: data.message || 'An unknown error occurred',
-            details: data.details,
+            code: responseData.error || 'UNKNOWN_ERROR',
+            message: responseData.message || 'An unknown error occurred',
+            details: responseData.details,
           },
         };
       }
 
+      // Handle paginated responses - keep the full structure
+      // API returns: { success: true, data: [...], pagination: {...} }
+      // For paginated endpoints, we want to return { data: [...], pagination: {...} }
+      if (responseData.pagination) {
+        return {
+          success: true,
+          data: {
+            data: responseData.data,
+            pagination: responseData.pagination,
+          } as T,
+        };
+      }
+
+      // For non-paginated responses, extract data
       return {
         success: true,
-        data: data.data ?? data,
+        data: responseData.data ?? responseData,
       };
     } catch (error) {
       return {

@@ -48,9 +48,9 @@ export default function DashboardPage() {
       <div className={styles.metricsGrid}>
         <MetricCard
           title="Total Traces"
-          value={costSummary ? formatCompact(tracesData?.pagination?.total || 0) : '-'}
+          value={tracesData?.pagination?.total ? formatCompact(tracesData.pagination.total) : '-'}
           icon={<Activity size={16} />}
-          loading={costLoading}
+          loading={tracesLoading}
         />
         <MetricCard
           title="Total Tokens"

@@ -108,18 +108,16 @@ export type SessionStatus = 'active' | 'completed' | 'expired';
 export interface Session {
   session_id: string;
   project_id: string;
-  user_id?: string;
-  name?: string;
-  status: SessionStatus;
-  start_time: string;
-  last_activity: string;
-  end_time?: string;
-  turns?: number;
-  total_tokens?: number;
-  total_cost?: number;
-  duration_ms?: number;
-  context_window?: number;
+  user_id?: string | null;
+  name?: string | null;
+  started_at: string;
+  last_activity_at: string;
+  trace_count: number;
+  total_tokens: number;
+  total_cost: number;
+  context_tokens?: number;
   metadata?: Record<string, unknown>;
+  created_at?: string;
 }
 
 export interface CreateSessionPayload {
@@ -132,11 +130,11 @@ export interface CreateSessionPayload {
 export interface CostSummary {
   total_cost: number;
   total_tokens: number;
-  total_traces: number;
-  avg_cost_per_trace: number;
+  prompt_tokens?: number;
+  completion_tokens?: number;
   llm_span_count?: number;
-  period_start: string;
-  period_end: string;
+  unique_models?: number;
+  avg_cost_per_trace?: number;
 }
 
 export interface DailyCost {
@@ -152,9 +150,12 @@ export interface ModelUsage {
   provider: string;
   total_tokens: number;
   total_cost: number;
-  trace_count: number;
-  avg_latency_ms: number;
-  percentage?: number;
+  total_spans?: number;
+  avg_tokens_per_span?: number;
+  avg_cost_per_span?: number;
+  avg_latency_ms?: number;
+  error_count?: number;
+  error_rate?: number;
 }
 
 export interface LatencyStats {

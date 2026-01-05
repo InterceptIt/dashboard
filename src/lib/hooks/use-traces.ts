@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tracesApi, type ListTracesParams } from '@/lib/api/traces';
 import type { CreateTracePayload, UpdateTracePayload } from '@/types';
 
@@ -12,6 +12,7 @@ export const traceKeys = {
   all: ['traces'] as const,
   lists: () => [...traceKeys.all, 'list'] as const,
   list: (params: ListTracesParams) => [...traceKeys.lists(), params] as const,
+  infinite: (params: Omit<ListTracesParams, 'offset'>) => [...traceKeys.lists(), 'infinite', params] as const,
   details: () => [...traceKeys.all, 'detail'] as const,
   detail: (id: string) => [...traceKeys.details(), id] as const,
   stats: (id: string) => [...traceKeys.detail(id), 'stats'] as const,
@@ -19,7 +20,7 @@ export const traceKeys = {
 };
 
 /**
- * Hook to fetch a list of traces
+ * Hook to fetch a list of traces (single page)
  */
 export function useTraces(params: ListTracesParams = {}) {
   return useQuery({
@@ -31,7 +32,31 @@ export function useTraces(params: ListTracesParams = {}) {
       }
       return response.data!;
     },
-    refetchInterval: 5000, // Refresh every 5 seconds for live updates
+    refetchInterval: 5000,
+  });
+}
+
+/**
+ * Hook to fetch traces with infinite scroll
+ */
+export function useInfiniteTraces(params: Omit<ListTracesParams, 'offset'> = {}) {
+  const limit = params.limit ?? 50;
+  
+  return useInfiniteQuery({
+    queryKey: traceKeys.infinite(params),
+    queryFn: async ({ pageParam = 0 }) => {
+      const response = await tracesApi.list({ ...params, limit, offset: pageParam });
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch traces');
+      }
+      return response.data!;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      if (!lastPage.pagination?.has_more) return undefined;
+      return allPages.length * limit;
+    },
+    refetchInterval: 10000, // Refresh every 10 seconds
   });
 }
 

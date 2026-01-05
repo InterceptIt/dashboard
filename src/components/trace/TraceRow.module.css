@@ -9,6 +9,8 @@
   border-radius: var(--radius-md);
   text-decoration: none;
   transition: all var(--transition-fast);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .row:hover {
@@ -18,6 +20,38 @@
 
 .row:active {
   background-color: var(--surface-sunken);
+}
+
+/* Responsive grid for smaller screens */
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: 1fr 32px;
+    grid-template-rows: auto auto auto;
+  }
+  
+  .main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  
+  .model {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+    margin-top: var(--space-2);
+  }
+  
+  .stats {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: var(--space-2);
+  }
+  
+  .arrow {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+  }
 }
 
 /* === Main === */

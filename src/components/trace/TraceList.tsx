@@ -1,16 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Activity, RefreshCw } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { TraceRow } from './TraceRow';
-import { Button } from '@/components/core';
 import type { Trace } from '@/types';
 import styles from './TraceList.module.css';
 
 interface TraceListProps {
   traces: Trace[];
   loading?: boolean;
-  onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
 }
@@ -18,9 +16,6 @@ interface TraceListProps {
 export function TraceList({
   traces,
   loading = false,
-  onLoadMore,
-  hasMore = false,
-  loadingMore = false,
 }: TraceListProps) {
   if (loading) {
     return (
@@ -56,19 +51,6 @@ export function TraceList({
           <TraceRow key={trace.trace_id} trace={trace} />
         ))}
       </div>
-
-      {hasMore && (
-        <div className={styles.loadMore}>
-          <Button
-            variant="secondary"
-            onClick={onLoadMore}
-            loading={loadingMore}
-            icon={<RefreshCw size={14} />}
-          >
-            Load More
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
