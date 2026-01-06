@@ -54,6 +54,12 @@
   gap: var(--space-2);
 }
 
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .selectedCount {
   font-weight: 400;
   color: var(--ink-muted);
@@ -100,14 +106,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
   background: var(--surface-elevated);
   border: var(--border-subtle);
   border-radius: var(--radius-lg);
-  cursor: pointer;
   transition: all var(--transition-fast);
-  text-align: left;
   min-width: 180px;
+  position: relative;
 }
 
 .modelCard:hover {
@@ -117,6 +121,45 @@
 .modelCard.selected {
   border-color: var(--accent-primary);
   background: var(--surface-pearl);
+}
+
+.modelCardInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  text-align: left;
+  background: transparent;
+  border: none;
+  flex: 1;
+}
+
+.removeModelBtn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-sunken);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.modelCard:hover .removeModelBtn {
+  opacity: 1;
+}
+
+.removeModelBtn:hover {
+  background: var(--accent-error);
+  color: white;
 }
 
 .modelCheckbox {
@@ -232,4 +275,103 @@
   gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--ink-muted);
+}
+
+
+/* === Add Model Modal === */
+.addModelForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.suggestedModels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.suggestedTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.suggestedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2);
+}
+
+.suggestedCard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.suggestedCard:hover {
+  border-color: var(--accent-primary);
+  background: var(--surface-pearl);
+}
+
+.suggestedName {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-base);
+}
+
+.suggestedProvider {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  text-transform: capitalize;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.formField label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-subtle);
 }

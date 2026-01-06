@@ -19,3 +19,5 @@ export type { TextareaProps } from './Textarea';
 
 export { Tooltip, TooltipProvider } from './Tooltip';
 
+export { Modal } from './Modal';
+
