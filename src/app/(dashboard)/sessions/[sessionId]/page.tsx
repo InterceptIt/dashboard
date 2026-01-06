@@ -3,11 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Clock, Coins, Hash, User, MessageSquare, Copy, Check, Inbox, AlertCircle } from 'lucide-react';
-import { Button, StatusBadge, Tooltip } from '@/components/core';
+import { ArrowLeft, Clock, Coins, Hash, User, MessageSquare, Copy, Check, Inbox, AlertCircle, ExternalLink } from 'lucide-react';
+import { Button, StatusBadge, Badge, Tooltip } from '@/components/core';
 import { ConversationReplay, ContextUsageChart } from '@/components/session';
-import { useSession, useSessionMessages } from '@/lib/hooks';
-import { formatDuration, formatCurrency, formatCompact, formatId } from '@/lib/utils';
+import { useSession, useSessionMessages, useTraces } from '@/lib/hooks';
+import { formatDuration, formatCurrency, formatCompact, formatId, formatRelativeTime } from '@/lib/utils';
 import styles from './page.module.css';
 
 export default function SessionDetailPage() {
@@ -16,6 +16,7 @@ export default function SessionDetailPage() {
   
   const { data: session, isLoading: sessionLoading, error: sessionError } = useSession(sessionId);
   const { data: messagesData, isLoading: messagesLoading } = useSessionMessages(sessionId);
+  const { data: tracesData, isLoading: tracesLoading } = useTraces({ session_id: sessionId, limit: 100 });
   
   const [copiedId, setCopiedId] = React.useState(false);
   const [currentTurn, setCurrentTurn] = React.useState(0);
@@ -152,6 +153,63 @@ export default function SessionDetailPage() {
 
       {/* Main Content */}
       <div className={styles.content}>
+        {/* Related Traces */}
+        <div className={styles.tracesPanel}>
+          <div className={styles.panelHeader}>
+            <h3 className={styles.panelTitle}>Related Traces</h3>
+            <span className={styles.traceCount}>{tracesData?.data?.length || 0} traces</span>
+          </div>
+          <div className={styles.panelContent}>
+            {tracesLoading ? (
+              <div className={styles.panelLoading}>Loading traces...</div>
+            ) : tracesData?.data && tracesData.data.length > 0 ? (
+              <div className={styles.tracesList}>
+                {tracesData.data.map((trace, index) => (
+                  <Link 
+                    key={trace.trace_id} 
+                    href={`/traces/${trace.trace_id}`}
+                    className={styles.traceItem}
+                  >
+                    <div className={styles.traceIndex}>{index + 1}</div>
+                    <div className={styles.traceInfo}>
+                      <div className={styles.traceName}>{trace.name}</div>
+                      <div className={styles.traceMeta}>
+                        <span className={styles.traceTime}>
+                          {formatRelativeTime(trace.start_time)}
+                        </span>
+                        {trace.duration_ms && (
+                          <span className={styles.traceDuration}>
+                            {formatDuration(trace.duration_ms)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className={styles.traceStats}>
+                      {trace.total_tokens > 0 && (
+                        <Badge variant="outline" size="sm">
+                          {formatCompact(trace.total_tokens)} tokens
+                        </Badge>
+                      )}
+                      {trace.total_cost > 0 && (
+                        <Badge variant="outline" size="sm">
+                          {formatCurrency(trace.total_cost)}
+                        </Badge>
+                      )}
+                      <StatusBadge status={trace.status} size="sm" />
+                    </div>
+                    <ExternalLink size={14} className={styles.traceLink} />
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.panelEmpty}>
+                <Inbox size={32} />
+                <p>No traces in this session</p>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Conversation Replay */}
         <div className={styles.conversationPanel}>
           <div className={styles.panelHeader}>
