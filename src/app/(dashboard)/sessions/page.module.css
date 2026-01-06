@@ -177,12 +177,24 @@
 }
 
 .error svg {
-  color: var(--semantic-error);
+  color: var(--accent-error);
 }
 
-.error span {
+.error p {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.errorMessage {
   font-size: var(--text-sm);
   color: var(--ink-subtle);
+  max-width: 400px;
+}
+
+.retryButton {
+  margin-top: var(--space-2);
 }
 
 /* === Empty State === */

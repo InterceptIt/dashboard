@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Activity } from 'lucide-react';
+import { Activity, AlertCircle, RefreshCw } from 'lucide-react';
 import { TraceRow } from './TraceRow';
+import { Button } from '@/components/core';
 import type { Trace } from '@/types';
 import styles from './TraceList.module.css';
 
@@ -11,11 +12,15 @@ interface TraceListProps {
   loading?: boolean;
   hasMore?: boolean;
   loadingMore?: boolean;
+  error?: Error | null;
+  onRetry?: () => void;
 }
 
 export function TraceList({
   traces,
   loading = false,
+  error,
+  onRetry,
 }: TraceListProps) {
   if (loading) {
     return (
@@ -26,6 +31,25 @@ export function TraceList({
             <div className={styles.skeletonBar} style={{ width: '30%' }} />
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={styles.error}>
+        <AlertCircle size={48} />
+        <h3 className={styles.errorTitle}>Failed to load traces</h3>
+        <p className={styles.errorText}>
+          {error.message.includes('ClickHouse') || error.message.includes('Authentication')
+            ? 'Unable to connect to the database. Please check that the server is running and configured correctly.'
+            : error.message}
+        </p>
+        {onRetry && (
+          <Button variant="secondary" icon={<RefreshCw size={14} />} onClick={onRetry}>
+            Retry
+          </Button>
+        )}
       </div>
     );
   }

@@ -19,6 +19,7 @@ export default function TracesPage() {
   const {
     data,
     isLoading,
+    error,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
@@ -137,6 +138,8 @@ export default function TracesPage() {
             loading={isLoading}
             hasMore={hasNextPage}
             loadingMore={isFetchingNextPage}
+            error={error}
+            onRetry={() => refetch()}
           />
           
           {/* Infinite scroll trigger */}

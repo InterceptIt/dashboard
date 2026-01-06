@@ -89,7 +89,19 @@ export default function SessionsPage() {
           <div className={styles.error}>
             <MessageSquare size={32} />
             <p>Failed to load sessions</p>
-            <span>{error.message}</span>
+            <span className={styles.errorMessage}>
+              {error.message.includes('ClickHouse') || error.message.includes('Authentication') 
+                ? 'Unable to connect to the database. Please check that the server is running and configured correctly.'
+                : error.message}
+            </span>
+            <Button
+              variant="secondary"
+              icon={<RefreshCw size={14} />}
+              onClick={() => refetch()}
+              className={styles.retryButton}
+            >
+              Retry
+            </Button>
           </div>
         ) : sessions.length > 0 ? (
           <>
