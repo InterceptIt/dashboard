@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Clock,
   User,
+  DollarSign,
 } from 'lucide-react';
 import styles from './CommandPalette.module.css';
 
@@ -67,6 +68,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       label: 'Go to Analytics',
       shortcut: '⌘4',
       action: () => router.push('/analytics'),
+      group: 'Navigation',
+    },
+    {
+      id: 'cost',
+      icon: <DollarSign size={16} />,
+      label: 'Go to Cost',
+      shortcut: '⌘5',
+      action: () => router.push('/cost'),
       group: 'Navigation',
     },
     {

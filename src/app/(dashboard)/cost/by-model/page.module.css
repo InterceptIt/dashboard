@@ -1,0 +1,363 @@
+/* =============================================================================
+   Cost by Model Page Styles
+   ============================================================================= */
+
+.page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.headerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.backLink:hover {
+  color: var(--accent-primary);
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.headerRight {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Summary Row */
+.summaryRow {
+  display: flex;
+  gap: 32px;
+  padding: 20px 24px;
+  background: var(--surface-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.summaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summaryLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.summaryValue {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chart Card */
+.chartCard {
+  background: var(--surface-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.chartHeader {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.chartTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin: 0;
+}
+
+.chartBody {
+  padding: 20px;
+  min-height: 300px;
+}
+
+.chartLoading,
+.chartEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 280px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+/* Table Card */
+.tableCard {
+  background: var(--surface-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table thead {
+  background: var(--surface-secondary);
+}
+
+.table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.thModel {
+  width: 220px;
+}
+
+.thSortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s;
+}
+
+.thSortable:hover {
+  color: var(--ink-primary);
+}
+
+.thSortable svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.table tbody tr {
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.table tbody tr:hover {
+  background: var(--surface-secondary);
+}
+
+.rowExpanded {
+  background: var(--surface-secondary);
+}
+
+.table td {
+  padding: 14px 16px;
+  color: var(--ink-primary);
+  vertical-align: middle;
+}
+
+.tableLoading,
+.tableEmpty {
+  text-align: center;
+  padding: 40px !important;
+  color: var(--ink-muted);
+}
+
+/* Model Cell */
+.tdModel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modelDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.modelInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modelName {
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.modelProvider {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* Cost Cell */
+.tdCost {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Latency Value */
+.latencyValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-muted);
+}
+
+.latencyValue svg {
+  opacity: 0.6;
+}
+
+/* Error Rate */
+.errorRate {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface-secondary);
+  color: var(--ink-muted);
+}
+
+.errorHigh {
+  background: rgba(220, 38, 38, 0.1);
+  color: #DC2626;
+}
+
+/* Share Cell */
+.shareCell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 140px;
+}
+
+.shareBar {
+  flex: 1;
+  height: 6px;
+  background: var(--surface-secondary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.shareBarFill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.sharePercent {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 45px;
+  text-align: right;
+}
+
+/* Tooltip */
+.tooltip {
+  background: var(--surface-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tooltipLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  margin: 0 0 4px;
+}
+
+.tooltipValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .summaryRow {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .summaryItem {
+    min-width: calc(50% - 10px);
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 16px;
+  }
+
+  .header {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .summaryRow {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .summaryItem {
+    min-width: 100%;
+  }
+
+  .summaryValue {
+    font-size: 20px;
+  }
+}

@@ -15,6 +15,8 @@ import {
   Zap,
   FileText,
   Play,
+  DollarSign,
+  Gauge,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/core';
@@ -34,6 +36,8 @@ const mainNavItems: NavItem[] = [
   { href: '/prompts', icon: <FileText size={20} />, label: 'Prompts' },
   { href: '/playground', icon: <Play size={20} />, label: 'Playground' },
   { href: '/analytics', icon: <BarChart3 size={20} />, label: 'Analytics' },
+  { href: '/cost', icon: <DollarSign size={20} />, label: 'Cost' },
+  { href: '/performance', icon: <Gauge size={20} />, label: 'Performance' },
 ];
 
 const bottomNavItems: NavItem[] = [
