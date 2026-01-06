@@ -1,0 +1,200 @@
+.page {
+  padding: 32px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.backLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.backLink:hover {
+  color: var(--text-primary);
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 8px 0;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0 0 32px 0;
+}
+
+.diffSection {
+  margin-bottom: 32px;
+}
+
+.diffLoading {
+  padding: 48px;
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+.timeline {
+  position: relative;
+}
+
+.versionCard {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+.versionCard.selected .versionContent {
+  border-color: var(--accent-primary);
+  background: var(--accent-bg);
+}
+
+.versionCard.current .dot {
+  background: var(--success-text);
+}
+
+.versionIndicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  border: 2px solid var(--bg-primary);
+  z-index: 1;
+}
+
+.line {
+  width: 2px;
+  flex: 1;
+  background: var(--border-primary);
+  margin-top: 4px;
+}
+
+.versionContent {
+  flex: 1;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  padding: 16px 20px;
+  transition: all 0.15s ease;
+}
+
+.versionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.versionBadges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.versionActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selectButton {
+  padding: 6px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.selectButton:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.selectButton.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: white;
+}
+
+.commitMessage {
+  font-size: 14px;
+  color: var(--text-primary);
+  margin: 0 0 12px 0;
+  line-height: 1.5;
+}
+
+.versionMeta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.versionPreview {
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.versionPreview pre {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.loading,
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px;
+  color: var(--text-tertiary);
+}

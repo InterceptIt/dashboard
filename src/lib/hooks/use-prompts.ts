@@ -222,7 +222,37 @@ export function useRollbackPrompt() {
   });
 }
 
+// Alias for useRollbackPrompt
+export const useRollbackVersion = useRollbackPrompt;
+
 // === Folder Hooks ===
+
+export function useFolders() {
+  return useQuery({
+    queryKey: folderKeys.tree(),
+    queryFn: async () => {
+      const response = await foldersApi.getTree();
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch folders');
+      }
+      return response.data!;
+    },
+  });
+}
+
+export function useFolder(folderId: string) {
+  return useQuery({
+    queryKey: [...folderKeys.tree(), folderId],
+    queryFn: async () => {
+      const response = await foldersApi.getTree();
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch folders');
+      }
+      return response.data?.find(f => f.folder_id === folderId) || null;
+    },
+    enabled: !!folderId,
+  });
+}
 
 export function useFolderTree() {
   return useQuery({
