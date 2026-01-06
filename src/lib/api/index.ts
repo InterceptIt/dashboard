@@ -22,6 +22,10 @@ export { llmApi } from './llm';
 export { ragApi } from './rag';
 export { ragAnalyticsApi } from './rag-analytics';
 
+// Prompts & Playground (Phase 2)
+export { promptsApi, foldersApi } from './prompts';
+export { playgroundApi } from './playground';
+
 // Health
 export { healthApi } from './health';
 

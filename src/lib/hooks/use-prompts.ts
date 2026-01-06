@@ -1,0 +1,275 @@
+// =============================================================================
+// Intercept Dashboard - Prompt Hooks
+// =============================================================================
+
+'use client';
+
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { promptsApi, foldersApi, type ListPromptsParams, type CreatePromptPayload, type UpdatePromptPayload, type CreateVersionPayload } from '@/lib/api/prompts';
+
+export const promptKeys = {
+  all: ['prompts'] as const,
+  lists: () => [...promptKeys.all, 'list'] as const,
+  list: (params: ListPromptsParams) => [...promptKeys.lists(), params] as const,
+  details: () => [...promptKeys.all, 'detail'] as const,
+  detail: (id: string) => [...promptKeys.details(), id] as const,
+  versions: (id: string) => [...promptKeys.detail(id), 'versions'] as const,
+  version: (id: string, version: number) => [...promptKeys.versions(id), version] as const,
+  variables: (id: string, version?: number) => [...promptKeys.detail(id), 'variables', version] as const,
+  dependencies: (id: string) => [...promptKeys.detail(id), 'dependencies'] as const,
+};
+
+export const folderKeys = {
+  all: ['folders'] as const,
+  tree: () => [...folderKeys.all, 'tree'] as const,
+};
+
+// === Prompt Hooks ===
+
+export function usePrompts(params: ListPromptsParams = {}) {
+  return useQuery({
+    queryKey: promptKeys.list(params),
+    queryFn: async () => {
+      const response = await promptsApi.list(params);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch prompts');
+      }
+      return response.data!;
+    },
+  });
+}
+
+export function useInfinitePrompts(params: Omit<ListPromptsParams, 'offset'> = {}) {
+  const limit = params.limit ?? 50;
+  
+  return useInfiniteQuery({
+    queryKey: [...promptKeys.lists(), 'infinite', params],
+    queryFn: async ({ pageParam = 0 }) => {
+      const response = await promptsApi.list({ ...params, limit, offset: pageParam });
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch prompts');
+      }
+      return response.data!;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      if (!lastPage.pagination?.has_more) return undefined;
+      return allPages.length * limit;
+    },
+  });
+}
+
+export function usePrompt(promptId: string) {
+  return useQuery({
+    queryKey: promptKeys.detail(promptId),
+    queryFn: async () => {
+      const response = await promptsApi.get(promptId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch prompt');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId,
+  });
+}
+
+export function usePromptVersions(promptId: string) {
+  return useQuery({
+    queryKey: promptKeys.versions(promptId),
+    queryFn: async () => {
+      const response = await promptsApi.listVersions(promptId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch versions');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId,
+  });
+}
+
+export function usePromptVersion(promptId: string, version: number) {
+  return useQuery({
+    queryKey: promptKeys.version(promptId, version),
+    queryFn: async () => {
+      const response = await promptsApi.getVersion(promptId, version);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch version');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId && version > 0,
+  });
+}
+
+export function usePromptVariables(promptId: string, version?: number) {
+  return useQuery({
+    queryKey: promptKeys.variables(promptId, version),
+    queryFn: async () => {
+      const response = await promptsApi.getVariables(promptId, version);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch variables');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId,
+  });
+}
+
+// === Mutation Hooks ===
+
+export function useCreatePrompt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: CreatePromptPayload) => {
+      const response = await promptsApi.create(payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to create prompt');
+      }
+      return response.data!;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: promptKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: folderKeys.tree() });
+    },
+  });
+}
+
+export function useUpdatePrompt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, payload }: { promptId: string; payload: UpdatePromptPayload }) => {
+      const response = await promptsApi.update(promptId, payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to update prompt');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: promptKeys.detail(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.lists() });
+    },
+  });
+}
+
+export function useArchivePrompt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (promptId: string) => {
+      const response = await promptsApi.archive(promptId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to archive prompt');
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: promptKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: folderKeys.tree() });
+    },
+  });
+}
+
+export function useCreateVersion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, payload }: { promptId: string; payload: CreateVersionPayload }) => {
+      const response = await promptsApi.createVersion(promptId, payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to create version');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: promptKeys.detail(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.versions(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.lists() });
+    },
+  });
+}
+
+export function useRollbackPrompt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, targetVersion, commitMessage }: { promptId: string; targetVersion: number; commitMessage?: string }) => {
+      const response = await promptsApi.rollback(promptId, targetVersion, commitMessage);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to rollback');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: promptKeys.detail(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.versions(promptId) });
+    },
+  });
+}
+
+// === Folder Hooks ===
+
+export function useFolderTree() {
+  return useQuery({
+    queryKey: folderKeys.tree(),
+    queryFn: async () => {
+      const response = await foldersApi.getTree();
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch folders');
+      }
+      return response.data!;
+    },
+  });
+}
+
+export function useCreateFolder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { name: string; parent_folder_id?: string; color?: string; icon?: string }) => {
+      const response = await foldersApi.create(payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to create folder');
+      }
+      return response.data!;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: folderKeys.tree() });
+    },
+  });
+}
+
+export function useDeleteFolder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ folderId, movePromptsTo }: { folderId: string; movePromptsTo?: string }) => {
+      const response = await foldersApi.delete(folderId, movePromptsTo);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to delete folder');
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: folderKeys.tree() });
+      queryClient.invalidateQueries({ queryKey: promptKeys.lists() });
+    },
+  });
+}
+
+export function useMovePrompt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, folderId }: { promptId: string; folderId: string | null }) => {
+      const response = await promptsApi.move(promptId, folderId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to move prompt');
+      }
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: promptKeys.detail(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: folderKeys.tree() });
+    },
+  });
+}

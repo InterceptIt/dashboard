@@ -13,6 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Zap,
+  FileText,
+  Play,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/core';
@@ -29,6 +31,8 @@ const mainNavItems: NavItem[] = [
   { href: '/', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
   { href: '/traces', icon: <Activity size={20} />, label: 'Traces' },
   { href: '/sessions', icon: <MessageSquare size={20} />, label: 'Sessions' },
+  { href: '/prompts', icon: <FileText size={20} />, label: 'Prompts' },
+  { href: '/playground', icon: <Play size={20} />, label: 'Playground' },
   { href: '/analytics', icon: <BarChart3 size={20} />, label: 'Analytics' },
 ];
 

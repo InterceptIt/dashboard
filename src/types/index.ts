@@ -2,6 +2,9 @@
 // Intercept Dashboard - Type Definitions
 // =============================================================================
 
+// Export Phase 2 types
+export * from './prompt';
+
 // === Trace Types ===
 export type TraceStatus = 'pending' | 'running' | 'success' | 'error' | 'timeout';
 
