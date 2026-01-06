@@ -8,6 +8,15 @@ import { usePrompts, usePrompt, usePlaygroundStream, useLLMProviders } from '@/l
 import type { PlaygroundModelConfig } from '@/types';
 import styles from './page.module.css';
 
+// Provider logo initials
+const PROVIDER_INITIALS: Record<string, string> = {
+  openai: 'O',
+  anthropic: 'A',
+  google: 'G',
+  mistral: 'M',
+  cohere: 'C',
+};
+
 export default function PlaygroundPage() {
   const [selectedPromptId, setSelectedPromptId] = useState<string>('');
   const [variables, setVariables] = useState<Record<string, string>>({});
@@ -76,6 +85,21 @@ export default function PlaygroundPage() {
     });
   };
 
+  const selectAllInProvider = (providerModels: typeof allConfiguredModels) => {
+    const allSelected = providerModels.every(m => selectedModelIds.has(m.id));
+    setSelectedModelIds(prev => {
+      const next = new Set(prev);
+      providerModels.forEach(m => {
+        if (allSelected) {
+          next.delete(m.id);
+        } else {
+          next.add(m.id);
+        }
+      });
+      return next;
+    });
+  };
+
   const promptOptions = prompts.map(p => ({
     value: p.prompt_id,
     label: `${p.display_name || p.name} (v${p.current_version})`,
@@ -97,13 +121,12 @@ export default function PlaygroundPage() {
         <div>
           <h1 className={styles.title}>Playground</h1>
           <p className={styles.subtitle}>
-            Test prompts across multiple models
+            Test prompts across multiple models side by side
           </p>
         </div>
         <div className={styles.headerActions}>
           {Object.keys(streams).length > 0 && (
-            <Button variant="ghost" onClick={reset}>
-              <RefreshCw size={14} />
+            <Button variant="ghost" onClick={reset} icon={<RefreshCw size={14} />}>
               Reset
             </Button>
           )}
@@ -118,7 +141,7 @@ export default function PlaygroundPage() {
               onClick={handleRun}
               disabled={!selectedPromptId || selectedModelIds.size === 0 || !hasConfiguredProviders}
             >
-              Run All Models
+              Run {selectedModelIds.size > 0 ? `(${selectedModelIds.size})` : ''}
             </Button>
           )}
         </div>
@@ -194,47 +217,72 @@ export default function PlaygroundPage() {
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>
                 Models
-                <span className={styles.selectedCount}>({selectedModelIds.size} selected)</span>
+                <span className={styles.selectedCount}>{selectedModelIds.size} selected</span>
               </h3>
               <Link href="/settings" className={styles.manageLink}>
-                <Settings size={14} />
-                Manage Providers
+                <Settings size={12} />
+                Manage
               </Link>
             </div>
             
-            {modelsByProvider.map(({ provider, displayName, models }) => (
-              <div key={provider} className={styles.providerGroup}>
-                <h4 className={styles.providerLabel}>{displayName}</h4>
-                <div className={styles.modelsGrid}>
-                  {models.map((model) => {
-                    const isSelected = selectedModelIds.has(model.id);
-                    return (
-                      <button
-                        key={model.id}
-                        type="button"
-                        className={`${styles.modelCard} ${isSelected ? styles.selected : ''}`}
-                        onClick={() => toggleModel(model.id)}
-                      >
-                        <div className={styles.modelCheckbox}>
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => {}}
-                            tabIndex={-1}
-                          />
+            <div className={styles.modelsContainer}>
+              {modelsByProvider.map(({ provider, displayName, models }) => {
+                const selectedInProvider = models.filter(m => selectedModelIds.has(m.id)).length;
+                const allSelected = selectedInProvider === models.length;
+                
+                return (
+                  <div key={provider} className={styles.providerGroup}>
+                    <div className={styles.providerHeader} onClick={() => selectAllInProvider(models)}>
+                      <div className={styles.providerInfo}>
+                        <div className={`${styles.providerLogo} ${styles[provider]}`}>
+                          {PROVIDER_INITIALS[provider] || provider[0].toUpperCase()}
                         </div>
-                        <div className={styles.modelInfo}>
-                          <span className={styles.modelName}>{model.displayName}</span>
-                          <span className={styles.modelCost}>
-                            ${model.inputCostPer1k.toFixed(4)}/{model.outputCostPer1k.toFixed(4)} per 1K
-                          </span>
-                        </div>
+                        <h4 className={styles.providerLabel}>{displayName}</h4>
+                        <span className={styles.providerCount}>
+                          {selectedInProvider}/{models.length}
+                        </span>
+                      </div>
+                      <button type="button" className={styles.selectAllBtn}>
+                        {allSelected ? 'Deselect All' : 'Select All'}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+                    </div>
+                    <div className={styles.modelsGrid}>
+                      {models.map((model) => {
+                        const isSelected = selectedModelIds.has(model.id);
+                        return (
+                          <button
+                            key={model.id}
+                            type="button"
+                            className={`${styles.modelCard} ${isSelected ? styles.selected : ''}`}
+                            onClick={() => toggleModel(model.id)}
+                          >
+                            <div className={styles.modelCheckbox}>
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => {}}
+                                tabIndex={-1}
+                              />
+                            </div>
+                            <div className={styles.modelInfo}>
+                              <span className={styles.modelName}>{model.displayName}</span>
+                              <div className={styles.modelMeta}>
+                                <span className={styles.modelCost}>
+                                  ${model.inputCostPer1k.toFixed(4)} / ${model.outputCostPer1k.toFixed(4)}
+                                </span>
+                                {model.isCustom && (
+                                  <span className={styles.modelCustomBadge}>Custom</span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
