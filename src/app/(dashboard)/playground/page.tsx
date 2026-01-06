@@ -83,7 +83,7 @@ export default function PlaygroundPage() {
           <h3 className={styles.sectionTitle}>Prompt</h3>
           <Select
             value={selectedPromptId}
-            onChange={(e) => setSelectedPromptId(e.target.value)}
+            onValueChange={setSelectedPromptId}
             options={[
               { value: '', label: 'Select a prompt...' },
               ...prompts.map(p => ({

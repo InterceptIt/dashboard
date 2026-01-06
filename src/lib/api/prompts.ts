@@ -130,7 +130,7 @@ export const promptsApi = {
   // === Template & Variables ===
 
   async render(promptId: string, payload: RenderPromptPayload) {
-    return apiClient.post<{ content: string; prompt_id: string; version: number }>(
+    return apiClient.post<{ content: string; prompt_id: string; version: number }, RenderPromptPayload>(
       `/prompts/${promptId}/render`,
       payload
     );

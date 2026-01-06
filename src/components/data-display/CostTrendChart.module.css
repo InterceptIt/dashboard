@@ -1,0 +1,57 @@
+.container {
+  width: 100%;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: var(--ink-muted);
+}
+
+/* Tooltip */
+.tooltip {
+  background-color: var(--surface-elevated);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  box-shadow: var(--elevation-3);
+  min-width: 160px;
+}
+
+.tooltipDate {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-subtle);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.tooltipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tooltipLabel {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  flex: 1;
+}
+
+.tooltipValue {
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  color: var(--ink-base);
+  font-weight: 500;
+}

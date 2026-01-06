@@ -1,0 +1,28 @@
+.container {
+  width: 100%;
+}
+
+/* Tooltip */
+.tooltip {
+  background-color: var(--surface-elevated);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  box-shadow: var(--elevation-3);
+  text-align: center;
+}
+
+.tooltipLabel {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-1);
+}
+
+.tooltipValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--ink-base);
+  margin: 0;
+}

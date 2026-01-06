@@ -110,27 +110,9 @@ export default function SessionDetailPage() {
       {/* Summary Bar */}
       <div className={styles.summary}>
         <div className={styles.summaryItem}>
-          <StatusBadge status={session.status === 'active' ? 'running' : 'success'} />
+          <StatusBadge status="success" />
         </div>
-        {session.duration_ms && (
-          <>
-            <div className={styles.summaryDivider} />
-            <div className={styles.summaryItem}>
-              <Clock size={14} />
-              <span>Duration: {formatDuration(session.duration_ms)}</span>
-            </div>
-          </>
-        )}
-        {session.turns && (
-          <>
-            <div className={styles.summaryDivider} />
-            <div className={styles.summaryItem}>
-              <MessageSquare size={14} />
-              <span>Turns: {session.turns}</span>
-            </div>
-          </>
-        )}
-        {session.total_tokens && (
+        {session.total_tokens > 0 && (
           <>
             <div className={styles.summaryDivider} />
             <div className={styles.summaryItem}>
@@ -139,12 +121,21 @@ export default function SessionDetailPage() {
             </div>
           </>
         )}
-        {session.total_cost && (
+        {session.total_cost > 0 && (
           <>
             <div className={styles.summaryDivider} />
             <div className={styles.summaryItem}>
               <Coins size={14} />
               <span>Cost: {formatCurrency(session.total_cost)}</span>
+            </div>
+          </>
+        )}
+        {session.trace_count > 0 && (
+          <>
+            <div className={styles.summaryDivider} />
+            <div className={styles.summaryItem}>
+              <MessageSquare size={14} />
+              <span>Traces: {session.trace_count}</span>
             </div>
           </>
         )}
@@ -193,7 +184,7 @@ export default function SessionDetailPage() {
             {tokenHistory.length > 0 ? (
               <ContextUsageChart
                 currentTokens={currentTokens}
-                maxTokens={session.context_window || 16000}
+                maxTokens={16000}
                 tokenHistory={tokenHistory.filter((h) => h.turn <= currentTurn + 1)}
               />
             ) : (

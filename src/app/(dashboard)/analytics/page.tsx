@@ -1,46 +1,52 @@
 'use client';
 
-import React from 'react';
-import { Coins, Activity, Zap, TrendingDown, BarChart3 } from 'lucide-react';
-import { MetricCard } from '@/components/data-display';
+import React, { useMemo } from 'react';
+import { Coins, Activity, Zap, TrendingDown, TrendingUp, Clock } from 'lucide-react';
+import { MetricCard, CostTrendChart, CostBreakdownChart, LatencyChart } from '@/components/data-display';
 import { Select } from '@/components/core';
-import { useCostSummary, useModelUsage, useLatencyStats } from '@/lib/hooks';
+import { useCostSummary, useDailyCosts, useModelUsage, useLatencyStats } from '@/lib/hooks';
 import { formatCurrency, formatCompact, formatDuration } from '@/lib/utils';
 import styles from './page.module.css';
 
 const timeRangeOptions = [
-  { value: '7d', label: 'Last 7 days' },
-  { value: '14d', label: 'Last 14 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: '90d', label: 'Last 90 days' },
+  { value: '7', label: 'Last 7 days' },
+  { value: '14', label: 'Last 14 days' },
+  { value: '30', label: 'Last 30 days' },
+  { value: '90', label: 'Last 90 days' },
 ];
 
+function getDateRange(days: number) {
+  const now = new Date();
+  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  return {
+    start_time: start.toISOString(),
+    end_time: now.toISOString(),
+  };
+}
+
 export default function AnalyticsPage() {
-  const [timeRange, setTimeRange] = React.useState('30d');
+  const [timeRange, setTimeRange] = React.useState('30');
+  const days = parseInt(timeRange, 10);
+  const dateRange = useMemo(() => getDateRange(days), [days]);
 
-  const { data: costSummary, isLoading: costLoading } = useCostSummary();
-  const { data: modelUsage, isLoading: modelsLoading } = useModelUsage();
-  const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats();
+  const { data: costSummary, isLoading: costLoading } = useCostSummary(dateRange);
+  const { data: dailyCosts, isLoading: dailyLoading } = useDailyCosts(dateRange);
+  const { data: modelUsage, isLoading: modelsLoading } = useModelUsage(dateRange);
+  const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats(dateRange);
 
-  // Model colors
-  const modelColors = [
-    'var(--model-openai)',
-    'var(--model-anthropic)',
-    'var(--model-openai-legacy)',
-    'var(--viz-cat-3)',
-    'var(--viz-cat-4)',
-  ];
-
-  // Calculate percentages for models
-  const modelsWithPercentage = React.useMemo(() => {
-    if (!modelUsage || modelUsage.length === 0) return [];
-    const totalCost = modelUsage.reduce((sum, m) => sum + (m.total_cost || 0), 0);
-    return modelUsage.map((model, index) => ({
-      ...model,
-      percentage: totalCost > 0 ? Math.round((model.total_cost / totalCost) * 100) : 0,
-      color: modelColors[index % modelColors.length],
-    }));
-  }, [modelUsage]);
+  // Calculate trend (compare to previous period)
+  const costTrend = useMemo(() => {
+    if (!dailyCosts || dailyCosts.length < 2) return null;
+    const midpoint = Math.floor(dailyCosts.length / 2);
+    const firstHalf = dailyCosts.slice(0, midpoint).reduce((sum, d) => sum + d.total_cost, 0);
+    const secondHalf = dailyCosts.slice(midpoint).reduce((sum, d) => sum + d.total_cost, 0);
+    if (firstHalf === 0) return null;
+    const change = ((secondHalf - firstHalf) / firstHalf) * 100;
+    return {
+      value: Math.abs(change).toFixed(1),
+      isUp: change > 0,
+    };
+  }, [dailyCosts]);
 
   return (
     <div className={styles.page}>
@@ -65,6 +71,8 @@ export default function AnalyticsPage() {
           title="Total Spend"
           value={costSummary ? formatCurrency(costSummary.total_cost || 0) : '-'}
           icon={<Coins size={16} />}
+          change={costTrend ? (costTrend.isUp ? parseFloat(costTrend.value) : -parseFloat(costTrend.value)) : undefined}
+          changeLabel="vs prev period"
           loading={costLoading}
         />
         <MetricCard
@@ -90,23 +98,19 @@ export default function AnalyticsPage() {
 
       {/* Charts Section */}
       <div className={styles.chartsGrid}>
-        {/* Daily Cost Chart Placeholder */}
+        {/* Daily Cost Chart */}
         <div className={styles.chartCard}>
           <div className={styles.chartHeader}>
             <h3 className={styles.chartTitle}>Daily Cost Trend</h3>
           </div>
           <div className={styles.chartBody}>
-            {costLoading ? (
+            {dailyLoading ? (
               <div className={styles.chartLoading}>Loading chart data...</div>
-            ) : costSummary ? (
-              <div className={styles.chartPlaceholder}>
-                <BarChart3 size={48} />
-                <p>Total: {formatCurrency(costSummary.total_cost || 0)}</p>
-                <span>Cost breakdown chart - integrate with chart library</span>
-              </div>
+            ) : dailyCosts && dailyCosts.length > 0 ? (
+              <CostTrendChart data={dailyCosts} height={280} />
             ) : (
               <div className={styles.chartEmpty}>
-                <BarChart3 size={32} />
+                <Coins size={32} />
                 <p>No cost data available</p>
               </div>
             )}
@@ -121,33 +125,8 @@ export default function AnalyticsPage() {
           <div className={styles.chartBody}>
             {modelsLoading ? (
               <div className={styles.chartLoading}>Loading models...</div>
-            ) : modelsWithPercentage.length > 0 ? (
-              <div className={styles.modelList}>
-                {modelsWithPercentage.map((model) => (
-                  <div key={model.model} className={styles.modelItem}>
-                    <div className={styles.modelInfo}>
-                      <span
-                        className={styles.modelDot}
-                        style={{ backgroundColor: model.color }}
-                      />
-                      <span className={styles.modelName}>{model.model}</span>
-                    </div>
-                    <div className={styles.modelStats}>
-                      <span className={styles.modelCost}>{formatCurrency(model.total_cost)}</span>
-                      <span className={styles.modelPercentage}>{model.percentage}%</span>
-                    </div>
-                    <div className={styles.modelBar}>
-                      <div
-                        className={styles.modelBarFill}
-                        style={{
-                          width: `${model.percentage}%`,
-                          backgroundColor: model.color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
+            ) : modelUsage && modelUsage.length > 0 ? (
+              <CostBreakdownChart data={modelUsage} height={180} />
             ) : (
               <div className={styles.chartEmpty}>
                 <Activity size={32} />
@@ -158,42 +137,83 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Latency Stats */}
+      {/* Latency Section */}
       <div className={styles.latencySection}>
         <div className={styles.sectionHeader}>
-          <h3 className={styles.sectionTitle}>Latency Percentiles</h3>
+          <h3 className={styles.sectionTitle}>
+            <Clock size={16} />
+            Latency Percentiles
+          </h3>
         </div>
-        {latencyLoading ? (
-          <div className={styles.latencyLoading}>Loading latency data...</div>
-        ) : latencyStats ? (
-          <div className={styles.latencyGrid}>
-            <div className={styles.latencyItem}>
-              <span className={styles.latencyLabel}>P50</span>
-              <span className={styles.latencyValue}>{formatDuration(latencyStats.p50 || 0)}</span>
+        <div className={styles.latencyContent}>
+          {latencyLoading ? (
+            <div className={styles.latencyLoading}>Loading latency data...</div>
+          ) : latencyStats ? (
+            <div className={styles.latencyLayout}>
+              <div className={styles.latencyChart}>
+                <LatencyChart data={latencyStats} height={200} />
+              </div>
+              <div className={styles.latencyStats}>
+                <div className={styles.latencyStat}>
+                  <span className={styles.latencyLabel}>Min</span>
+                  <span className={styles.latencyValue}>{formatDuration(latencyStats.min || 0)}</span>
+                </div>
+                <div className={styles.latencyStat}>
+                  <span className={styles.latencyLabel}>Max</span>
+                  <span className={styles.latencyValue}>{formatDuration(latencyStats.max || 0)}</span>
+                </div>
+                <div className={styles.latencyStat}>
+                  <span className={styles.latencyLabel}>Average</span>
+                  <span className={styles.latencyValue}>{formatDuration(latencyStats.avg || 0)}</span>
+                </div>
+              </div>
             </div>
-            <div className={styles.latencyItem}>
-              <span className={styles.latencyLabel}>P90</span>
-              <span className={styles.latencyValue}>{formatDuration(latencyStats.p90 || 0)}</span>
+          ) : (
+            <div className={styles.latencyEmpty}>
+              <p>No latency data available</p>
             </div>
-            <div className={styles.latencyItem}>
-              <span className={styles.latencyLabel}>P95</span>
-              <span className={styles.latencyValue}>{formatDuration(latencyStats.p95 || 0)}</span>
-            </div>
-            <div className={styles.latencyItem}>
-              <span className={styles.latencyLabel}>P99</span>
-              <span className={styles.latencyValue}>{formatDuration(latencyStats.p99 || 0)}</span>
-            </div>
-            <div className={styles.latencyItem}>
-              <span className={styles.latencyLabel}>Avg</span>
-              <span className={styles.latencyValue}>{formatDuration(latencyStats.avg || 0)}</span>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.latencyEmpty}>
-            <p>No latency data available</p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      {/* Model Performance Table */}
+      {modelUsage && modelUsage.length > 0 && (
+        <div className={styles.tableSection}>
+          <div className={styles.sectionHeader}>
+            <h3 className={styles.sectionTitle}>Model Performance</h3>
+          </div>
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Provider</th>
+                  <th>Calls</th>
+                  <th>Tokens</th>
+                  <th>Cost</th>
+                  <th>Avg Latency</th>
+                  <th>Error Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modelUsage.map((model) => (
+                  <tr key={model.model}>
+                    <td className={styles.modelCell}>{model.model}</td>
+                    <td>{model.provider}</td>
+                    <td>{formatCompact(model.total_spans || 0)}</td>
+                    <td>{formatCompact(model.total_tokens)}</td>
+                    <td className={styles.costCell}>{formatCurrency(model.total_cost)}</td>
+                    <td>{formatDuration(model.avg_latency_ms || 0)}</td>
+                    <td className={model.error_rate && model.error_rate > 5 ? styles.errorCell : ''}>
+                      {model.error_rate !== undefined ? `${model.error_rate.toFixed(1)}%` : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

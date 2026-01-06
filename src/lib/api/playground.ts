@@ -69,11 +69,11 @@ export const playgroundApi = {
       results: PlaygroundResult[];
       total_cost: number;
       total_tokens: number;
-    }>('/playground/run', payload);
+    }, PlaygroundRunPayload>('/playground/run', payload);
   },
 
   async estimate(payload: PlaygroundRunPayload) {
-    return apiClient.post<CostEstimate>('/playground/estimate', payload);
+    return apiClient.post<CostEstimate, PlaygroundRunPayload>('/playground/estimate', payload);
   },
 
   async listModels() {
@@ -95,7 +95,7 @@ export const playgroundApi = {
   },
 
   async batch(payload: BatchTestPayload) {
-    return apiClient.post<BatchTestResponse>('/playground/batch', payload);
+    return apiClient.post<BatchTestResponse, BatchTestPayload>('/playground/batch', payload);
   },
 
   // SSE streaming - returns URL for EventSource
