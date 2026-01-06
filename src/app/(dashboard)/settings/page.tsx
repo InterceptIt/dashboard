@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Key, Book, Code, Terminal, ExternalLink, Plus, Trash2, Eye, EyeOff, Settings2, Cpu, AlertCircle } from 'lucide-react';
-import { Button, Badge, Input } from '@/components/core';
+import { Key, Book, Code, Terminal, ExternalLink, Plus, Trash2, Eye, EyeOff, Cpu, AlertCircle, X } from 'lucide-react';
+import { Button, Badge, Input, Modal } from '@/components/core';
 import { CodeBlock } from '@/components/shared';
+import { useLLMProviders, type ModelConfig } from '@/lib/hooks';
 import styles from './page.module.css';
 
 const quickStartPython = `from intercept import Intercept
@@ -42,31 +43,6 @@ interface ApiKeyConfig {
   createdAt: string;
 }
 
-interface LLMProviderConfig {
-  provider: string;
-  displayName: string;
-  apiKey: string;
-  enabled: boolean;
-  models: string[];
-}
-
-const DEFAULT_PROVIDERS: LLMProviderConfig[] = [
-  {
-    provider: 'openai',
-    displayName: 'OpenAI',
-    apiKey: '',
-    enabled: false,
-    models: ['gpt-4-turbo', 'gpt-4', 'gpt-3.5-turbo'],
-  },
-  {
-    provider: 'anthropic',
-    displayName: 'Anthropic',
-    apiKey: '',
-    enabled: false,
-    models: ['claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307'],
-  },
-];
-
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'api-keys' | 'llm-providers' | 'sdk-guide'>('api-keys');
   const [language, setLanguage] = useState<'python' | 'node'>('python');
@@ -77,23 +53,30 @@ export default function SettingsPage() {
   const [newKeyName, setNewKeyName] = useState('');
   const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
   
-  // LLM Providers state
-  const [providers, setProviders] = useState<LLMProviderConfig[]>(DEFAULT_PROVIDERS);
+  // LLM Providers
+  const {
+    providers,
+    updateProviderApiKey,
+    addModelToProvider,
+    removeModelFromProvider,
+  } = useLLMProviders();
+  
   const [visibleProviderKeys, setVisibleProviderKeys] = useState<Set<string>>(new Set());
+  const [showAddModel, setShowAddModel] = useState<string | null>(null);
+  const [newModel, setNewModel] = useState<Partial<ModelConfig>>({
+    id: '',
+    displayName: '',
+    inputCostPer1k: 0,
+    outputCostPer1k: 0,
+    maxTokens: 4096,
+  });
 
-  // Load saved config from localStorage
+  // Load saved API keys from localStorage
   useEffect(() => {
     const savedApiKeys = localStorage.getItem('intercept_api_keys');
     if (savedApiKeys) {
       try {
         setApiKeys(JSON.parse(savedApiKeys));
-      } catch (e) {}
-    }
-    
-    const savedProviders = localStorage.getItem('intercept_llm_providers');
-    if (savedProviders) {
-      try {
-        setProviders(JSON.parse(savedProviders));
       } catch (e) {}
     }
   }, []);
@@ -102,12 +85,6 @@ export default function SettingsPage() {
   const saveApiKeys = (keys: ApiKeyConfig[]) => {
     setApiKeys(keys);
     localStorage.setItem('intercept_api_keys', JSON.stringify(keys));
-  };
-
-  // Save providers
-  const saveProviders = (provs: LLMProviderConfig[]) => {
-    setProviders(provs);
-    localStorage.setItem('intercept_llm_providers', JSON.stringify(provs));
   };
 
   const createApiKey = () => {
@@ -139,13 +116,6 @@ export default function SettingsPage() {
     setVisibleKeys(newVisible);
   };
 
-  const updateProviderKey = (provider: string, apiKey: string) => {
-    const updated = providers.map(p => 
-      p.provider === provider ? { ...p, apiKey, enabled: apiKey.length > 0 } : p
-    );
-    saveProviders(updated);
-  };
-
   const toggleProviderKeyVisibility = (provider: string) => {
     const newVisible = new Set(visibleProviderKeys);
     if (newVisible.has(provider)) {
@@ -154,6 +124,28 @@ export default function SettingsPage() {
       newVisible.add(provider);
     }
     setVisibleProviderKeys(newVisible);
+  };
+
+  const handleAddModel = () => {
+    if (!showAddModel || !newModel.id || !newModel.displayName) return;
+    
+    addModelToProvider(showAddModel, {
+      id: newModel.id,
+      displayName: newModel.displayName,
+      inputCostPer1k: newModel.inputCostPer1k || 0,
+      outputCostPer1k: newModel.outputCostPer1k || 0,
+      maxTokens: newModel.maxTokens || 4096,
+      isCustom: true,
+    });
+    
+    setShowAddModel(null);
+    setNewModel({
+      id: '',
+      displayName: '',
+      inputCostPer1k: 0,
+      outputCostPer1k: 0,
+      maxTokens: 4096,
+    });
   };
 
   const maskKey = (key: string) => {
@@ -293,12 +285,12 @@ export default function SettingsPage() {
               <h2 className={styles.sectionTitle}>LLM Provider Configuration</h2>
             </div>
             <p className={styles.sectionDescription}>
-              Configure API keys for LLM providers to use the Playground feature. These keys are stored locally in your browser.
+              Configure API keys for LLM providers to use the Playground feature. Only providers with configured API keys will appear in the Playground.
             </p>
 
             <div className={styles.providersList}>
               {providers.map((provider) => (
-                <div key={provider.provider} className={styles.providerCard}>
+                <div key={provider.provider} className={`${styles.providerCard} ${provider.enabled ? styles.enabled : ''}`}>
                   <div className={styles.providerHeader}>
                     <div className={styles.providerInfo}>
                       <h3 className={styles.providerName}>{provider.displayName}</h3>
@@ -313,7 +305,7 @@ export default function SettingsPage() {
                       type={visibleProviderKeys.has(provider.provider) ? 'text' : 'password'}
                       placeholder={`Enter ${provider.displayName} API key`}
                       value={provider.apiKey}
-                      onChange={(e) => updateProviderKey(provider.provider, e.target.value)}
+                      onChange={(e) => updateProviderApiKey(provider.provider, e.target.value)}
                     />
                     <button 
                       className={styles.iconBtn}
@@ -324,10 +316,30 @@ export default function SettingsPage() {
                   </div>
 
                   <div className={styles.providerModels}>
-                    <span className={styles.modelsLabel}>Available models:</span>
+                    <div className={styles.modelsHeader}>
+                      <span className={styles.modelsLabel}>Models ({provider.models.length})</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Plus size={14} />}
+                        onClick={() => setShowAddModel(provider.provider)}
+                      >
+                        Add Model
+                      </Button>
+                    </div>
                     <div className={styles.modelTags}>
                       {provider.models.map((model) => (
-                        <Badge key={model} variant="outline" size="sm">{model}</Badge>
+                        <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`}>
+                          <span>{model.displayName}</span>
+                          {model.isCustom && (
+                            <button
+                              className={styles.removeModelBtn}
+                              onClick={() => removeModelFromProvider(provider.provider, model.id)}
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -351,7 +363,9 @@ export default function SettingsPage() {
               <CodeBlock
                 content={`# Add to server/.env
 OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-ant-...`}
+ANTHROPIC_API_KEY=sk-ant-...
+GOOGLE_AI_API_KEY=...
+MISTRAL_API_KEY=...`}
                 language="bash"
                 title="Environment Variables"
               />
@@ -448,6 +462,76 @@ ANTHROPIC_API_KEY=sk-ant-...`}
           </div>
         </div>
       )}
+
+      {/* Add Model Modal */}
+      <Modal
+        open={!!showAddModel}
+        onOpenChange={(open) => !open && setShowAddModel(null)}
+        title={`Add Model to ${providers.find(p => p.provider === showAddModel)?.displayName || ''}`}
+      >
+        <div className={styles.addModelForm}>
+          <div className={styles.formField}>
+            <label>Model ID</label>
+            <Input
+              placeholder="e.g., gpt-4-turbo-preview"
+              value={newModel.id || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, id: e.target.value }))}
+            />
+            <span className={styles.fieldHint}>The exact model identifier used in API calls</span>
+          </div>
+          <div className={styles.formField}>
+            <label>Display Name</label>
+            <Input
+              placeholder="e.g., GPT-4 Turbo Preview"
+              value={newModel.displayName || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, displayName: e.target.value }))}
+            />
+          </div>
+          <div className={styles.formRow}>
+            <div className={styles.formField}>
+              <label>Input Cost (per 1K tokens)</label>
+              <Input
+                type="number"
+                step="0.0001"
+                placeholder="0.01"
+                value={newModel.inputCostPer1k || ''}
+                onChange={(e) => setNewModel(prev => ({ ...prev, inputCostPer1k: parseFloat(e.target.value) || 0 }))}
+              />
+            </div>
+            <div className={styles.formField}>
+              <label>Output Cost (per 1K tokens)</label>
+              <Input
+                type="number"
+                step="0.0001"
+                placeholder="0.03"
+                value={newModel.outputCostPer1k || ''}
+                onChange={(e) => setNewModel(prev => ({ ...prev, outputCostPer1k: parseFloat(e.target.value) || 0 }))}
+              />
+            </div>
+          </div>
+          <div className={styles.formField}>
+            <label>Max Tokens</label>
+            <Input
+              type="number"
+              placeholder="4096"
+              value={newModel.maxTokens || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, maxTokens: parseInt(e.target.value) || 4096 }))}
+            />
+          </div>
+          <div className={styles.formActions}>
+            <Button variant="ghost" onClick={() => setShowAddModel(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleAddModel}
+              disabled={!newModel.id || !newModel.displayName}
+            >
+              Add Model
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

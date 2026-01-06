@@ -10,4 +10,5 @@ export * from './use-websocket';
 export * from './use-prompts';
 export * from './use-playground';
 export * from './use-keyboard-shortcuts';
+export * from './use-llm-providers';
 
