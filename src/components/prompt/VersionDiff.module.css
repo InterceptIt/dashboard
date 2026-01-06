@@ -1,0 +1,240 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--surface-sunken);
+  border-bottom: var(--border-subtle);
+}
+
+.versions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+
+.versionBadge {
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--surface-elevated);
+  border-radius: var(--radius-sm);
+  color: var(--ink-base);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.statAdded,
+.statRemoved,
+.statModified {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.statAdded {
+  color: var(--accent-success);
+}
+
+.statRemoved {
+  color: var(--accent-error);
+}
+
+.statModified {
+  color: var(--accent-warning);
+}
+
+/* Diff Content */
+.diffContent {
+  display: flex;
+  overflow-x: auto;
+}
+
+.lineNumbers {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) 0;
+  background-color: var(--surface-sunken);
+  border-right: var(--border-subtle);
+  user-select: none;
+}
+
+.lineNumber {
+  font-family: var(--font-mono);
+  font-size: var(--mono-xs);
+  color: var(--ink-subtle);
+  padding: 0 var(--space-3);
+  min-width: 40px;
+  text-align: right;
+  line-height: 1.6;
+}
+
+.lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) 0;
+  overflow-x: auto;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  line-height: 1.6;
+  min-height: 1.6em;
+}
+
+.line.added {
+  background-color: var(--diff-added-bg, #ecfdf5);
+}
+
+.line.removed {
+  background-color: var(--diff-removed-bg, #fef2f2);
+}
+
+.line.modified {
+  background-color: var(--diff-changed-bg, #fffbeb);
+}
+
+.line.unchanged {
+  background-color: transparent;
+}
+
+.lineIndicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  flex-shrink: 0;
+  padding: 0 var(--space-1);
+}
+
+.line.added .lineIndicator {
+  color: var(--accent-success);
+}
+
+.line.removed .lineIndicator {
+  color: var(--accent-error);
+}
+
+.line.modified .lineIndicator {
+  color: var(--accent-warning);
+}
+
+.spacer {
+  width: 12px;
+}
+
+.lineContent {
+  flex: 1;
+  padding-right: var(--space-4);
+  white-space: pre;
+}
+
+.line.added .lineContent {
+  color: var(--diff-added-text, #059669);
+}
+
+.line.removed .lineContent {
+  color: var(--diff-removed-text, #dc2626);
+}
+
+.line.modified .lineContent {
+  color: var(--accent-warning);
+}
+
+.oldContent {
+  text-decoration: line-through;
+  opacity: 0.6;
+  margin-right: var(--space-2);
+}
+
+/* Variable Changes */
+.variableChanges {
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--border-subtle);
+}
+
+.sectionTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-3);
+}
+
+.variableList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.variableChange {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.variableChange.added {
+  background-color: var(--diff-added-bg, #ecfdf5);
+  color: var(--accent-success);
+}
+
+.variableChange.removed {
+  background-color: var(--diff-removed-bg, #fef2f2);
+  color: var(--accent-error);
+}
+
+.variableChange.modified {
+  background-color: var(--diff-changed-bg, #fffbeb);
+  color: var(--accent-warning);
+}
+
+.variableName {
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  font-weight: 500;
+}
+
+.variableType {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+/* Empty State */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-10);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.empty svg {
+  color: var(--ink-disabled);
+}

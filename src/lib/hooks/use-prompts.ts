@@ -15,6 +15,7 @@ export const promptKeys = {
   detail: (id: string) => [...promptKeys.details(), id] as const,
   versions: (id: string) => [...promptKeys.detail(id), 'versions'] as const,
   version: (id: string, version: number) => [...promptKeys.versions(id), version] as const,
+  diff: (id: string, v1: number, v2: number) => [...promptKeys.detail(id), 'diff', v1, v2] as const,
   variables: (id: string, version?: number) => [...promptKeys.detail(id), 'variables', version] as const,
   dependencies: (id: string) => [...promptKeys.detail(id), 'dependencies'] as const,
 };
@@ -112,6 +113,20 @@ export function usePromptVariables(promptId: string, version?: number) {
       return response.data!;
     },
     enabled: !!promptId,
+  });
+}
+
+export function usePromptDiff(promptId: string, v1: number, v2: number) {
+  return useQuery({
+    queryKey: promptKeys.diff(promptId, v1, v2),
+    queryFn: async () => {
+      const response = await promptsApi.diff(promptId, v1, v2);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch diff');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId && v1 > 0 && v2 > 0 && v1 !== v2,
   });
 }
 

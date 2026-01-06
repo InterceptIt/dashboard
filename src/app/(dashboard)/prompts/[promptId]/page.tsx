@@ -9,13 +9,11 @@ import {
   Play,
   GitBranch,
   Clock,
-  History,
-  Settings,
-  MoreHorizontal,
+  GitCompare,
 } from 'lucide-react';
-import { Button, Badge, Input } from '@/components/core';
-import { PromptEditor, VariablePanel } from '@/components/prompt';
-import { usePrompt, usePromptVersions, useCreateVersion } from '@/lib/hooks';
+import { Button, Badge, Input, Select } from '@/components/core';
+import { PromptEditor, VariablePanel, VersionDiff } from '@/components/prompt';
+import { usePrompt, usePromptVersions, useCreateVersion, usePromptDiff } from '@/lib/hooks';
 import { formatRelativeTime } from '@/lib/utils';
 import type { PromptVariable } from '@/types';
 import styles from './page.module.css';
@@ -32,10 +30,16 @@ export default function PromptDetailPage() {
   const [variables, setVariables] = useState<PromptVariable[]>([]);
   const [commitMessage, setCommitMessage] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
+  
+  // Diff state
+  const [diffV1, setDiffV1] = useState<number>(0);
+  const [diffV2, setDiffV2] = useState<number>(0);
+  const [showDiff, setShowDiff] = useState(false);
 
   const { data: prompt, isLoading } = usePrompt(promptId);
   const { data: versions } = usePromptVersions(promptId);
   const createVersion = useCreateVersion();
+  const { data: diffData, isLoading: diffLoading } = usePromptDiff(promptId, diffV1, diffV2);
 
   // Initialize content from prompt
   useEffect(() => {
@@ -45,6 +49,14 @@ export default function PromptDetailPage() {
       setHasChanges(false);
     }
   }, [prompt]);
+
+  // Initialize diff versions when versions load
+  useEffect(() => {
+    if (versions && versions.length >= 2) {
+      setDiffV1(versions[1].version);
+      setDiffV2(versions[0].version);
+    }
+  }, [versions]);
 
   // Track changes
   useEffect(() => {
@@ -71,6 +83,11 @@ export default function PromptDetailPage() {
       console.error('Failed to save:', error);
     }
   };
+
+  const versionOptions = versions?.map(v => ({
+    value: String(v.version),
+    label: `v${v.version}${v.label ? ` (${v.label})` : ''}`,
+  })) || [];
 
   if (isLoading) {
     return (
@@ -116,7 +133,7 @@ export default function PromptDetailPage() {
           <Button
             variant="secondary"
             icon={<Play size={14} />}
-            onClick={() => router.push(`/prompts/${promptId}/playground`)}
+            onClick={() => router.push(`/playground?promptId=${promptId}`)}
           >
             Playground
           </Button>
@@ -196,26 +213,71 @@ export default function PromptDetailPage() {
       )}
 
       {activeTab === 'versions' && (
-        <div className={styles.versionsList}>
-          {versions?.map((version) => (
-            <div key={version.version_id} className={styles.versionCard}>
-              <div className={styles.versionHeader}>
-                <Badge variant={version.version === prompt.current_version ? 'success' : 'outline'} size="sm">
-                  v{version.version}
-                </Badge>
-                {version.label && (
-                  <Badge variant="info" size="sm">{version.label}</Badge>
-                )}
-              </div>
-              <p className={styles.versionMessage}>
-                {version.commit_message || 'No commit message'}
-              </p>
-              <span className={styles.versionMeta}>
-                {formatRelativeTime(version.created_at)}
-                {version.created_by && ` by ${version.created_by}`}
-              </span>
+        <div className={styles.versionsContent}>
+          {/* Diff Controls */}
+          {versions && versions.length >= 2 && (
+            <div className={styles.diffControls}>
+              <Button
+                variant={showDiff ? 'primary' : 'secondary'}
+                icon={<GitCompare size={14} />}
+                onClick={() => setShowDiff(!showDiff)}
+              >
+                {showDiff ? 'Hide Diff' : 'Compare Versions'}
+              </Button>
+              
+              {showDiff && (
+                <div className={styles.diffSelectors}>
+                  <Select
+                    value={String(diffV1)}
+                    onValueChange={(v) => setDiffV1(parseInt(v, 10))}
+                    options={versionOptions}
+                  />
+                  <span className={styles.diffArrow}>→</span>
+                  <Select
+                    value={String(diffV2)}
+                    onValueChange={(v) => setDiffV2(parseInt(v, 10))}
+                    options={versionOptions}
+                  />
+                </div>
+              )}
             </div>
-          ))}
+          )}
+
+          {/* Diff View */}
+          {showDiff && diffV1 > 0 && diffV2 > 0 && diffV1 !== diffV2 && (
+            <div className={styles.diffContainer}>
+              {diffLoading ? (
+                <div className={styles.diffLoading}>Loading diff...</div>
+              ) : diffData ? (
+                <VersionDiff diff={diffData} />
+              ) : (
+                <div className={styles.diffEmpty}>Select two different versions to compare</div>
+              )}
+            </div>
+          )}
+
+          {/* Version List */}
+          <div className={styles.versionsList}>
+            {versions?.map((version) => (
+              <div key={version.version_id} className={styles.versionCard}>
+                <div className={styles.versionHeader}>
+                  <Badge variant={version.version === prompt.current_version ? 'success' : 'outline'} size="sm">
+                    v{version.version}
+                  </Badge>
+                  {version.label && (
+                    <Badge variant="info" size="sm">{version.label}</Badge>
+                  )}
+                </div>
+                <p className={styles.versionMessage}>
+                  {version.commit_message || 'No commit message'}
+                </p>
+                <span className={styles.versionMeta}>
+                  {formatRelativeTime(version.created_at)}
+                  {version.created_by && ` by ${version.created_by}`}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
