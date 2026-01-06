@@ -5,7 +5,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Rocket, RotateCcw, ArrowUp, Clock, User } from 'lucide-react';
+import { Rocket, RotateCcw, ArrowUp, Clock, User, CloudOff } from 'lucide-react';
 import { Button, Badge, Select } from '@/components/core';
 import { formatRelativeTime } from '@/lib/utils';
 import type { Deployment, DeploymentEnvironment, PromptVersion } from '@/types';
@@ -200,6 +200,7 @@ export function DeploymentPanel({
                   </div>
                 ) : (
                   <div className={styles.emptyDeployment}>
+                    <CloudOff size={32} className={styles.emptyIcon} />
                     <p>No active deployment</p>
                     <div className={styles.deployForm}>
                       <Select
