@@ -1,0 +1,82 @@
+.container {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 4px 0;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 20px 0;
+}
+
+.mappings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mappingRow {
+  display: grid;
+  grid-template-columns: 1fr 40px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.columnName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.columnIcon {
+  color: var(--text-tertiary);
+}
+
+.arrow {
+  display: flex;
+  justify-content: center;
+  color: var(--text-tertiary);
+}
+
+.variableSelect {
+  width: 100%;
+}
+
+.unmapped {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--warning-bg);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--warning-text);
+  margin-top: 16px;
+}
+
+.valid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--success-bg);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--success-text);
+  margin-top: 16px;
+}

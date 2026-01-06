@@ -141,15 +141,15 @@ export default function TraceDetailPage() {
       {stats && (
         <div className={styles.statsRow}>
           <div className={styles.statItem}>
-            <span className={styles.statValue}>{stats.span_count}</span>
+            <span className={styles.statValue}>{stats.total_spans}</span>
             <span className={styles.statLabel}>Spans</span>
           </div>
           <div className={styles.statItem}>
-            <span className={styles.statValue}>{stats.llm_calls}</span>
+            <span className={styles.statValue}>{stats.llm_spans}</span>
             <span className={styles.statLabel}>LLM Calls</span>
           </div>
           <div className={styles.statItem}>
-            <span className={styles.statValue}>{stats.tool_calls}</span>
+            <span className={styles.statValue}>{stats.tool_spans}</span>
             <span className={styles.statLabel}>Tool Calls</span>
           </div>
           <div className={styles.statItem}>

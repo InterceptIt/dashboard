@@ -29,6 +29,9 @@ export function Select({
   disabled,
   className,
 }: SelectProps) {
+  // Filter out options with empty values to prevent Radix UI error
+  const validOptions = options.filter(option => option.value !== '');
+  
   return (
     <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger className={cn(styles.trigger, className)}>
@@ -41,7 +44,7 @@ export function Select({
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content className={styles.content} position="popper" sideOffset={4}>
           <SelectPrimitive.Viewport className={styles.viewport}>
-            {options.map((option) => (
+            {validOptions.map((option) => (
               <SelectPrimitive.Item
                 key={option.value}
                 value={option.value}

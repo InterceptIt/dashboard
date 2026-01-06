@@ -1,32 +1,57 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Play, RefreshCw, Zap, DollarSign, Clock, Hash } from 'lucide-react';
-import { Button, Badge, Input, Select } from '@/components/core';
-import { usePrompts, useAvailableModels, usePlaygroundStream } from '@/lib/hooks';
-import type { PlaygroundModelConfig } from '@/types';
+import { Button, Badge, Input, Select, Textarea } from '@/components/core';
+import { usePrompts, usePrompt, useAvailableModels, usePlaygroundStream } from '@/lib/hooks';
+import type { PlaygroundModelConfig, AvailableModel } from '@/types';
 import styles from './page.module.css';
 
-const DEFAULT_MODELS: PlaygroundModelConfig[] = [
-  { provider: 'openai', model: 'gpt-4-turbo', temperature: 0.7, maxTokens: 1024 },
-  { provider: 'anthropic', model: 'claude-3-sonnet-20240229', temperature: 0.7, maxTokens: 1024 },
+const DEFAULT_MODELS: AvailableModel[] = [
+  { provider: 'openai', model: 'gpt-4-turbo', displayName: 'GPT-4 Turbo', inputCostPer1k: 0.01, outputCostPer1k: 0.03, maxTokens: 4096, supportsStreaming: true },
+  { provider: 'openai', model: 'gpt-4', displayName: 'GPT-4', inputCostPer1k: 0.03, outputCostPer1k: 0.06, maxTokens: 4096, supportsStreaming: true },
+  { provider: 'openai', model: 'gpt-3.5-turbo', displayName: 'GPT-3.5 Turbo', inputCostPer1k: 0.0005, outputCostPer1k: 0.0015, maxTokens: 4096, supportsStreaming: true },
+  { provider: 'anthropic', model: 'claude-3-opus-20240229', displayName: 'Claude 3 Opus', inputCostPer1k: 0.015, outputCostPer1k: 0.075, maxTokens: 4096, supportsStreaming: true },
+  { provider: 'anthropic', model: 'claude-3-sonnet-20240229', displayName: 'Claude 3 Sonnet', inputCostPer1k: 0.003, outputCostPer1k: 0.015, maxTokens: 4096, supportsStreaming: true },
+  { provider: 'anthropic', model: 'claude-3-haiku-20240307', displayName: 'Claude 3 Haiku', inputCostPer1k: 0.00025, outputCostPer1k: 0.00125, maxTokens: 4096, supportsStreaming: true },
 ];
 
 export default function PlaygroundPage() {
   const [selectedPromptId, setSelectedPromptId] = useState<string>('');
   const [variables, setVariables] = useState<Record<string, string>>({});
-  const [selectedModels, setSelectedModels] = useState<PlaygroundModelConfig[]>(DEFAULT_MODELS);
+  const [selectedModelIds, setSelectedModelIds] = useState<Set<string>>(new Set(['gpt-4-turbo', 'claude-3-sonnet-20240229']));
 
   const { data: promptsData } = usePrompts({ limit: 100 });
+  const { data: selectedPrompt } = usePrompt(selectedPromptId);
   const { data: availableModels } = useAvailableModels();
   const { streams, isRunning, runStream, cancel, reset } = usePlaygroundStream();
 
   const prompts = promptsData?.data || [];
-  const selectedPrompt = prompts.find(p => p.prompt_id === selectedPromptId);
+  const models = availableModels || DEFAULT_MODELS;
+
+  // Update variables when prompt changes
+  useEffect(() => {
+    if (selectedPrompt?.variables) {
+      const newVars: Record<string, string> = {};
+      selectedPrompt.variables.forEach(v => {
+        newVars[v.name] = variables[v.name] || (v.default as string) || '';
+      });
+      setVariables(newVars);
+    }
+  }, [selectedPrompt]);
 
   const handleRun = () => {
-    if (!selectedPromptId) return;
+    if (!selectedPromptId || selectedModelIds.size === 0) return;
     
+    const selectedModels: PlaygroundModelConfig[] = models
+      .filter(m => selectedModelIds.has(m.model))
+      .map(m => ({
+        provider: m.provider,
+        model: m.model,
+        temperature: 0.7,
+        maxTokens: 1024,
+      }));
+
     runStream({
       promptId: selectedPromptId,
       variables,
@@ -38,15 +63,22 @@ export default function PlaygroundPage() {
     setVariables(prev => ({ ...prev, [name]: value }));
   };
 
-  const toggleModel = (model: PlaygroundModelConfig) => {
-    setSelectedModels(prev => {
-      const exists = prev.some(m => m.model === model.model);
-      if (exists) {
-        return prev.filter(m => m.model !== model.model);
+  const toggleModel = (modelId: string) => {
+    setSelectedModelIds(prev => {
+      const next = new Set(prev);
+      if (next.has(modelId)) {
+        next.delete(modelId);
+      } else {
+        next.add(modelId);
       }
-      return [...prev, model];
+      return next;
     });
   };
+
+  const promptOptions = prompts.map(p => ({
+    value: p.prompt_id,
+    label: `${p.display_name || p.name} (v${p.current_version})`,
+  }));
 
   return (
     <div className={styles.page}>
@@ -59,6 +91,12 @@ export default function PlaygroundPage() {
           </p>
         </div>
         <div className={styles.headerActions}>
+          {Object.keys(streams).length > 0 && (
+            <Button variant="ghost" onClick={reset}>
+              <RefreshCw size={14} />
+              Reset
+            </Button>
+          )}
           {isRunning ? (
             <Button variant="secondary" onClick={cancel}>
               Cancel
@@ -68,7 +106,7 @@ export default function PlaygroundPage() {
               variant="primary"
               icon={<Play size={14} />}
               onClick={handleRun}
-              disabled={!selectedPromptId || selectedModels.length === 0}
+              disabled={!selectedPromptId || selectedModelIds.size === 0}
             >
               Run All Models
             </Button>
@@ -81,17 +119,16 @@ export default function PlaygroundPage() {
         {/* Prompt Selection */}
         <div className={styles.section}>
           <h3 className={styles.sectionTitle}>Prompt</h3>
-          <Select
-            value={selectedPromptId}
-            onValueChange={setSelectedPromptId}
-            options={[
-              { value: '', label: 'Select a prompt...' },
-              ...prompts.map(p => ({
-                value: p.prompt_id,
-                label: `${p.display_name || p.name} (v${p.current_version})`,
-              })),
-            ]}
-          />
+          {promptOptions.length > 0 ? (
+            <Select
+              value={selectedPromptId}
+              onValueChange={setSelectedPromptId}
+              options={promptOptions}
+              placeholder="Select a prompt..."
+            />
+          ) : (
+            <p className={styles.emptyMessage}>No prompts available. Create one first.</p>
+          )}
         </div>
 
         {/* Variables */}
@@ -105,11 +142,20 @@ export default function PlaygroundPage() {
                     {variable.name}
                     {variable.required && <span className={styles.required}>*</span>}
                   </label>
-                  <Input
-                    placeholder={variable.description || `Enter ${variable.name}`}
-                    value={variables[variable.name] || ''}
-                    onChange={(e) => handleVariableChange(variable.name, e.target.value)}
-                  />
+                  {variable.type === 'string' && variable.name.includes('message') ? (
+                    <Textarea
+                      placeholder={variable.description || `Enter ${variable.name}`}
+                      value={variables[variable.name] || ''}
+                      onChange={(e) => handleVariableChange(variable.name, e.target.value)}
+                      rows={3}
+                    />
+                  ) : (
+                    <Input
+                      placeholder={variable.description || `Enter ${variable.name}`}
+                      value={variables[variable.name] || ''}
+                      onChange={(e) => handleVariableChange(variable.name, e.target.value)}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -118,31 +164,32 @@ export default function PlaygroundPage() {
 
         {/* Model Selection */}
         <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Models</h3>
+          <h3 className={styles.sectionTitle}>
+            Models
+            <span className={styles.selectedCount}>({selectedModelIds.size} selected)</span>
+          </h3>
           <div className={styles.modelsGrid}>
-            {(availableModels || DEFAULT_MODELS.map(m => ({
-              provider: m.provider,
-              model: m.model,
-              displayName: m.model,
-              inputCostPer1k: 0.01,
-              outputCostPer1k: 0.03,
-              maxTokens: 4096,
-              supportsStreaming: true,
-            }))).map((model) => {
-              const isSelected = selectedModels.some(m => m.model === model.model);
+            {models.map((model) => {
+              const isSelected = selectedModelIds.has(model.model);
               return (
                 <button
                   key={model.model}
+                  type="button"
                   className={`${styles.modelCard} ${isSelected ? styles.selected : ''}`}
-                  onClick={() => toggleModel({
-                    provider: model.provider,
-                    model: model.model,
-                    temperature: 0.7,
-                    maxTokens: 1024,
-                  })}
+                  onClick={() => toggleModel(model.model)}
                 >
-                  <span className={styles.modelName}>{model.displayName || model.model}</span>
-                  <span className={styles.modelProvider}>{model.provider}</span>
+                  <div className={styles.modelCheckbox}>
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => {}}
+                      tabIndex={-1}
+                    />
+                  </div>
+                  <div className={styles.modelInfo}>
+                    <span className={styles.modelName}>{model.displayName || model.model}</span>
+                    <span className={styles.modelProvider}>{model.provider}</span>
+                  </div>
                 </button>
               );
             })}
@@ -173,7 +220,7 @@ export default function PlaygroundPage() {
                     <p className={styles.error}>{stream.error}</p>
                   ) : (
                     <p className={styles.output}>
-                      {stream.content}
+                      {stream.content || (stream.isStreaming ? 'Waiting for response...' : 'No content')}
                       {stream.isStreaming && <span className={styles.cursor}>▊</span>}
                     </p>
                   )}

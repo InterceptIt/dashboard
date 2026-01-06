@@ -26,7 +26,16 @@ export function useAvailableModels() {
       if (!response.success) {
         throw new Error(response.error?.message || 'Failed to fetch models');
       }
-      return response.data!;
+      // Map API response to frontend AvailableModel type
+      return (response.data || []).map((m: any) => ({
+        provider: m.provider,
+        model: m.id || m.model || m.name,
+        displayName: m.name || m.id,
+        inputCostPer1k: m.inputCostPer1kTokens || m.inputCostPer1k || 0,
+        outputCostPer1k: m.outputCostPer1kTokens || m.outputCostPer1k || 0,
+        maxTokens: m.maxOutputTokens || m.maxTokens || 4096,
+        supportsStreaming: m.supportsStreaming ?? true,
+      }));
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
