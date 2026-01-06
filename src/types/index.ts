@@ -5,6 +5,9 @@
 // Export Phase 2 types
 export * from './prompt';
 
+// Export Phase 3.5 MCP types
+export * from './mcp';
+
 // === Trace Types ===
 export type TraceStatus = 'pending' | 'running' | 'success' | 'error' | 'timeout';
 

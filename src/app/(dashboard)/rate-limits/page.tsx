@@ -52,18 +52,21 @@ export default function RateLimitsPage() {
   const days = parseInt(timeRange, 10);
   const dateRange = useMemo(() => getDateRange(days), [days]);
 
-  const { data: quotaData, isLoading: quotaLoading } = useQuery({
+  const { data: quotaResponse, isLoading: quotaLoading } = useQuery({
     queryKey: ['quota-usage', dateRange],
     queryFn: () => analyticsApi.getQuotaUsage(dateRange),
     staleTime: 10_000,
     refetchInterval: 10_000,
   });
 
-  const { data: incidentData, isLoading: incidentsLoading } = useQuery({
+  const { data: incidentResponse, isLoading: incidentsLoading } = useQuery({
     queryKey: ['rate-limit-incidents', dateRange],
     queryFn: () => analyticsApi.getRateLimitIncidents(dateRange),
     staleTime: 30_000,
   });
+
+  const quotaData = quotaResponse?.success ? quotaResponse.data : undefined;
+  const incidentData = incidentResponse?.success ? incidentResponse.data : undefined;
 
   const quotas = quotaData?.quotas || [];
   const criticalCount = quotaData?.critical_count || 0;

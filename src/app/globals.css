@@ -35,6 +35,19 @@
   --model-azure: #0078D4;
   --model-custom: #6B7280;
 
+  /* === MCP-Specific Colors === */
+  --mcp-server: #6366F1;
+  --mcp-tool: #8B5CF6;
+  --mcp-resource: #06B6D4;
+  --mcp-prompt: #F59E0B;
+  --mcp-active: #059669;
+  --mcp-inactive: #6B7280;
+  --mcp-error: #DC2626;
+  --mcp-warning: #D97706;
+  --transport-stdio: #3B82F6;
+  --transport-sse: #10B981;
+  --transport-websocket: #8B5CF6;
+
   /* === Data Visualization === */
   --viz-teal-100: #E8F4F8;
   --viz-teal-500: #0D7377;

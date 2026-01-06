@@ -179,3 +179,25 @@ export function formatId(id: string | undefined | null): string {
   if (id.length <= 8) return id;
   return id.slice(0, 8);
 }
+
+/**
+ * Format bytes to human-readable format
+ */
+export function formatBytes(bytes: number | string | undefined | null): string {
+  if (bytes === undefined || bytes === null || bytes === '') return '0 B';
+  
+  const numBytes = typeof bytes === 'string' ? parseFloat(bytes) : Number(bytes);
+  
+  if (isNaN(numBytes) || numBytes === 0) return '0 B';
+  
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let unitIndex = 0;
+  let value = Math.abs(numBytes);
+  
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex++;
+  }
+  
+  return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}

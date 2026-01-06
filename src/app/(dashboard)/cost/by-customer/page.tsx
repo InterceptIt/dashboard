@@ -45,11 +45,13 @@ export default function CostByCustomerPage() {
   const days = parseInt(timeRange, 10);
   const dateRange = useMemo(() => getDateRange(days), [days]);
 
-  const { data: customerCosts, isLoading } = useQuery({
+  const { data: customerCostsResponse, isLoading } = useQuery({
     queryKey: ['cost-by-customer', dateRange],
     queryFn: () => analyticsApi.getCostsByTag('customer', dateRange),
     staleTime: 30_000,
   });
+
+  const customerCosts = customerCostsResponse?.success ? customerCostsResponse.data : undefined;
 
   const totalCost = useMemo(() => customerCosts?.reduce((sum, c) => sum + c.total_cost, 0) || 0, [customerCosts]);
 
@@ -92,7 +94,7 @@ export default function CostByCustomerPage() {
         </div>
         <div className={styles.headerRight}>
           <Select value={timeRange} onValueChange={setTimeRange} options={timeRangeOptions} />
-          <Button variant="outline" onClick={exportToCSV} disabled={!customerCosts || customerCosts.length === 0}>
+          <Button variant="secondary" onClick={exportToCSV} disabled={!customerCosts || customerCosts.length === 0}>
             <Download size={16} />
             Export CSV
           </Button>

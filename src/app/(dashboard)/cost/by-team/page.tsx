@@ -56,11 +56,13 @@ export default function CostByTeamPage() {
   const days = parseInt(timeRange, 10);
   const dateRange = useMemo(() => getDateRange(days), [days]);
 
-  const { data: teamCosts, isLoading } = useQuery({
+  const { data: teamCostsResponse, isLoading } = useQuery({
     queryKey: ['cost-by-team', dateRange],
     queryFn: () => analyticsApi.getCostsByTag('team', dateRange),
     staleTime: 30_000,
   });
+
+  const teamCosts = teamCostsResponse?.success ? teamCostsResponse.data : undefined;
 
   // Calculate total cost
   const totalCost = useMemo(() => {
@@ -127,7 +129,7 @@ export default function CostByTeamPage() {
             options={timeRangeOptions}
           />
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={exportToCSV}
             disabled={!teamCosts || teamCosts.length === 0}
           >

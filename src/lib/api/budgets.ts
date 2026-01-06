@@ -74,14 +74,14 @@ export const budgetsApi = {
    * Create a new budget
    */
   async createBudget(data: CreateBudgetData) {
-    return apiClient.post<Budget>('/budgets', data);
+    return apiClient.post<Budget>('/budgets', data as unknown as Record<string, unknown>);
   },
 
   /**
    * Update a budget
    */
   async updateBudget(budgetId: string, data: UpdateBudgetData) {
-    return apiClient.put<Budget>(`/budgets/${budgetId}`, data);
+    return apiClient.patch<Budget>(`/budgets/${budgetId}`, data as unknown as Record<string, unknown>);
   },
 
   /**

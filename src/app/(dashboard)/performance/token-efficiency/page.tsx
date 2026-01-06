@@ -62,12 +62,13 @@ export default function TokenEfficiencyPage() {
   const days = parseInt(timeRange, 10);
   const dateRange = useMemo(() => getDateRange(days), [days]);
 
-  const { data: efficiencyData, isLoading } = useQuery({
+  const { data: efficiencyResponse, isLoading } = useQuery({
     queryKey: ['token-efficiency', dateRange],
     queryFn: () => analyticsApi.getTokenEfficiency(dateRange),
     staleTime: 60_000,
   });
 
+  const efficiencyData = efficiencyResponse?.success ? efficiencyResponse.data : undefined;
   const overallEfficiency = efficiencyData?.overall_efficiency || 0;
   const wastefulCount = efficiencyData?.wasteful_prompts_count || 0;
   const byModel = efficiencyData?.by_model || [];

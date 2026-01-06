@@ -44,9 +44,9 @@ export default function PlaygroundRunPage() {
     );
   }
 
-  const totalTokens = run.results?.reduce((sum, r) => sum + (r.tokens || 0), 0) || 0;
+  const totalTokens = run.results?.reduce((sum, r) => sum + (r.usage?.totalTokens || 0), 0) || 0;
   const totalCost = run.results?.reduce((sum, r) => sum + (r.cost || 0), 0) || 0;
-  const maxLatency = Math.max(...(run.results?.map(r => r.latency_ms || 0) || [0]));
+  const maxLatency = Math.max(...(run.results?.map(r => r.latencyMs || 0) || [0]));
 
   return (
     <div className={styles.page}>
@@ -61,15 +61,15 @@ export default function PlaygroundRunPage() {
         <div>
           <h1 className={styles.title}>Run Details</h1>
           <p className={styles.subtitle}>
-            {run.prompt_name && `${run.prompt_name} • `}
+            {run.prompt_id && `Prompt ${run.prompt_id.slice(0, 8)} • `}
             {formatRelativeTime(run.created_at)}
           </p>
         </div>
-        <Badge variant={run.status === 'completed' ? 'success' : 'error'}>
-          {run.status === 'completed' ? (
+        <Badge variant={run.results?.length > 0 ? 'success' : 'warning'}>
+          {run.results?.length > 0 ? (
             <><CheckCircle size={12} /> Completed</>
           ) : (
-            <><XCircle size={12} /> {run.status}</>
+            <><XCircle size={12} /> Pending</>
           )}
         </Badge>
       </div>
@@ -90,10 +90,10 @@ export default function PlaygroundRunPage() {
           <span className={styles.summaryValue}>{(maxLatency / 1000).toFixed(2)}s</span>
           <span className={styles.summaryLabel}>Max Latency</span>
         </div>
-        {run.winner && (
+        {run.winner_model && (
           <div className={styles.summaryItem}>
             <Trophy size={16} />
-            <span className={styles.summaryValue}>{run.winner}</span>
+            <span className={styles.summaryValue}>{run.winner_model}</span>
             <span className={styles.summaryLabel}>Winner</span>
           </div>
         )}
@@ -119,14 +119,14 @@ export default function PlaygroundRunPage() {
           {run.results?.map((result, index) => (
             <div 
               key={index} 
-              className={`${styles.resultCard} ${run.winner === result.model ? styles.winner : ''}`}
+              className={`${styles.resultCard} ${run.winner_model === result.model ? styles.winner : ''}`}
             >
               <div className={styles.resultHeader}>
                 <div className={styles.resultModel}>
                   <span className={styles.modelName}>{result.model}</span>
                   <span className={styles.modelProvider}>{result.provider}</span>
                 </div>
-                {run.winner === result.model && (
+                {run.winner_model === result.model && (
                   <Badge variant="warning" size="sm">
                     <Trophy size={10} /> Winner
                   </Badge>
@@ -144,13 +144,13 @@ export default function PlaygroundRunPage() {
               <div className={styles.resultFooter}>
                 <div className={styles.resultMetrics}>
                   <span className={styles.metric}>
-                    <Hash size={12} /> {result.tokens} tokens
+                    <Hash size={12} /> {result.usage?.totalTokens || 0} tokens
                   </span>
                   <span className={styles.metric}>
                     <DollarSign size={12} /> ${result.cost?.toFixed(4)}
                   </span>
                   <span className={styles.metric}>
-                    <Clock size={12} /> {((result.latency_ms || 0) / 1000).toFixed(2)}s
+                    <Clock size={12} /> {((result.latencyMs || 0) / 1000).toFixed(2)}s
                   </span>
                 </div>
                 <Button 

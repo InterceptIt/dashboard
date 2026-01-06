@@ -193,8 +193,6 @@ export const foldersApi = {
 
 // === Few-Shot Examples API ===
 
-import type { FewShotExample, Deployment, DeploymentEnvironment } from '@/types';
-
 export interface CreateExamplePayload {
   name: string;
   input: Record<string, unknown>;

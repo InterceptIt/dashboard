@@ -173,7 +173,7 @@ export function useLLMProviders(): UseLLMProvidersReturn {
   // Check if provider is configured
   const isProviderConfigured = useCallback((provider: string): boolean => {
     const p = providers.find(pr => pr.provider === provider);
-    return p?.enabled && !!p?.apiKey;
+    return !!(p?.enabled && p?.apiKey);
   }, [providers]);
 
   // Get only configured providers
