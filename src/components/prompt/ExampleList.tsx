@@ -43,6 +43,9 @@ export function ExampleList({
   });
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
+  // Ensure examples is always an array
+  const safeExamples = Array.isArray(examples) ? examples : [];
+
   const toggleExpanded = (id: string) => {
     setExpandedIds(prev => {
       const next = new Set(prev);
@@ -60,11 +63,11 @@ export function ExampleList({
       const inputObj = JSON.parse(newExample.input);
       onAdd({
         prompt_id: '',
-        name: newExample.name || `Example ${examples.length + 1}`,
+        name: newExample.name || `Example ${safeExamples.length + 1}`,
         input: inputObj,
         output: newExample.output,
         is_active: true,
-        order_index: examples.length,
+        order_index: safeExamples.length,
       });
       setNewExample({ name: '', input: '{}', output: '' });
       setIsAdding(false);
@@ -81,7 +84,7 @@ export function ExampleList({
       input: example.input,
       output: example.output,
       is_active: example.is_active,
-      order_index: examples.length,
+      order_index: safeExamples.length,
     });
   };
 
@@ -94,12 +97,12 @@ export function ExampleList({
     e.preventDefault();
     if (!draggedId || draggedId === targetId) return;
 
-    const draggedIndex = examples.findIndex(ex => ex.example_id === draggedId);
-    const targetIndex = examples.findIndex(ex => ex.example_id === targetId);
+    const draggedIndex = safeExamples.findIndex(ex => ex.example_id === draggedId);
+    const targetIndex = safeExamples.findIndex(ex => ex.example_id === targetId);
 
     if (draggedIndex === -1 || targetIndex === -1) return;
 
-    const newExamples = [...examples];
+    const newExamples = [...safeExamples];
     const [removed] = newExamples.splice(draggedIndex, 1);
     newExamples.splice(targetIndex, 0, removed);
 
@@ -116,7 +119,7 @@ export function ExampleList({
     setDraggedId(null);
   };
 
-  const activeCount = examples.filter(ex => ex.is_active).length;
+  const activeCount = safeExamples.filter(ex => ex.is_active).length;
 
   return (
     <div className={styles.container}>
@@ -189,7 +192,7 @@ export function ExampleList({
 
       {/* Examples List */}
       <div className={styles.list}>
-        {examples.length === 0 && !isAdding ? (
+        {safeExamples.length === 0 && !isAdding ? (
           <div className={styles.empty}>
             <p>No examples yet</p>
             <p className={styles.emptyHint}>
@@ -197,7 +200,7 @@ export function ExampleList({
             </p>
           </div>
         ) : (
-          examples
+          safeExamples
             .sort((a, b) => a.order_index - b.order_index)
             .map((example, index) => (
               <ExampleCard

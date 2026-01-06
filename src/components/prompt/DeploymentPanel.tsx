@@ -44,12 +44,15 @@ export function DeploymentPanel({
   const [deployingEnv, setDeployingEnv] = useState<DeploymentEnvironment | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<number>(currentVersion);
 
+  // Ensure deployments is always an array
+  const safeDeployments = Array.isArray(deployments) ? deployments : [];
+
   const getActiveDeployment = (env: DeploymentEnvironment) => {
-    return deployments.find(d => d.environment === env && d.is_active);
+    return safeDeployments.find(d => d.environment === env && d.is_active);
   };
 
   const getCanaryDeployments = (env: DeploymentEnvironment) => {
-    return deployments.filter(d => d.environment === env && d.is_active);
+    return safeDeployments.filter(d => d.environment === env && d.is_active);
   };
 
   const handleDeploy = async (env: DeploymentEnvironment) => {
@@ -234,12 +237,12 @@ export function DeploymentPanel({
             <span>Action</span>
             <span>User</span>
           </div>
-          {deployments.length === 0 ? (
+          {safeDeployments.length === 0 ? (
             <div className={styles.emptyHistory}>
               <p>No deployment history</p>
             </div>
           ) : (
-            deployments
+            safeDeployments
               .sort((a, b) => new Date(b.deployed_at).getTime() - new Date(a.deployed_at).getTime())
               .slice(0, 10)
               .map((deployment) => (
