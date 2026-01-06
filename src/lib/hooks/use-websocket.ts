@@ -24,7 +24,7 @@ interface UseWebSocketReturn {
   reconnect: () => void;
 }
 
-const DEFAULT_WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://0.0.0.0:8080/ws';
+const DEFAULT_WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
 
 export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
   const {
