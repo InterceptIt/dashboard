@@ -23,3 +23,4 @@ export { Modal } from './Modal';
 
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './Tabs';
 
+export { Pagination } from './Pagination';

@@ -82,29 +82,9 @@
   overflow: hidden;
 }
 
-/* === Infinite Scroll === */
-.loadTrigger {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-4) 0;
-  min-height: 60px;
-}
-
-.loadingMore {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-muted);
-  font-size: var(--text-sm);
-}
-
-.loadingMore svg {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* === Pagination === */
+.paginationWrapper {
+  margin-top: var(--space-5);
 }
 
 /* === Responsive === */

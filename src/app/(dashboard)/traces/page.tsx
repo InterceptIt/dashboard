@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef, useCallback } from 'react';
+import React from 'react';
 import { Search, RefreshCw } from 'lucide-react';
-import { Input, Button, Badge } from '@/components/core';
+import { Input, Button, Badge, Pagination } from '@/components/core';
 import { TraceList, TraceFilters } from '@/components/trace';
-import { useInfiniteTraces } from '@/lib/hooks';
+import { useTraces } from '@/lib/hooks';
 import type { TraceStatus } from '@/types';
 import styles from './page.module.css';
 
@@ -13,60 +13,50 @@ export default function TracesPage() {
   const [selectedStatuses, setSelectedStatuses] = React.useState<TraceStatus[]>([]);
   const [selectedModels, setSelectedModels] = React.useState<string[]>([]);
   const [selectedTags, setSelectedTags] = React.useState<string[]>([]);
-  
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(50);
 
   const {
     data,
     isLoading,
     error,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
     refetch,
     isFetching,
-  } = useInfiniteTraces({
-    limit: 50,
+  } = useTraces({
+    limit: pageSize,
+    offset: (currentPage - 1) * pageSize,
     status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
     models: selectedModels.length > 0 ? selectedModels : undefined,
     tags: selectedTags.length > 0 ? selectedTags : undefined,
     search: search || undefined,
   });
 
-  // Flatten all pages into a single array
-  const traces = data?.pages.flatMap((page) => page.data) ?? [];
-  const totalCount = data?.pages[0]?.pagination?.total ?? 0;
+  const traces = data?.data ?? [];
+  const totalCount = data?.pagination?.total ?? 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
 
-  // Intersection Observer for infinite scroll
-  const handleObserver = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [target] = entries;
-      if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
-        fetchNextPage();
-      }
-    },
-    [hasNextPage, isFetchingNextPage, fetchNextPage]
-  );
-
-  useEffect(() => {
-    const element = loadMoreRef.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(handleObserver, {
-      root: null,
-      rootMargin: '100px',
-      threshold: 0,
-    });
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [handleObserver]);
+  // Reset to page 1 when filters change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedStatuses, selectedModels, selectedTags, pageSize]);
 
   const handleClearFilters = () => {
     setSelectedStatuses([]);
     setSelectedModels([]);
     setSelectedTags([]);
     setSearch('');
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    // Scroll to top of list
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
   };
 
   const activeFilterCount =
@@ -87,7 +77,7 @@ export default function TracesPage() {
             variant="secondary"
             icon={<RefreshCw size={14} />}
             onClick={() => refetch()}
-            loading={isFetching && !isFetchingNextPage}
+            loading={isFetching}
           >
             Refresh
           </Button>
@@ -105,7 +95,7 @@ export default function TracesPage() {
         <div className={styles.searchMeta}>
           {totalCount > 0 && (
             <span className={styles.resultCount}>
-              Showing {traces.length} of {totalCount.toLocaleString()} traces
+              Page {currentPage} of {totalPages} ({totalCount.toLocaleString()} traces)
             </span>
           )}
           {activeFilterCount > 0 && (
@@ -136,21 +126,24 @@ export default function TracesPage() {
           <TraceList
             traces={traces}
             loading={isLoading}
-            hasMore={hasNextPage}
-            loadingMore={isFetchingNextPage}
             error={error}
             onRetry={() => refetch()}
           />
           
-          {/* Infinite scroll trigger */}
-          <div ref={loadMoreRef} className={styles.loadTrigger}>
-            {isFetchingNextPage && (
-              <div className={styles.loadingMore}>
-                <RefreshCw size={16} className="animate-spin" />
-                <span>Loading more traces...</span>
-              </div>
-            )}
-          </div>
+          {/* Pagination */}
+          {totalCount > 0 && (
+            <div className={styles.paginationWrapper}>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={totalCount}
+                pageSize={pageSize}
+                pageSizeOptions={[50, 100, 150]}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

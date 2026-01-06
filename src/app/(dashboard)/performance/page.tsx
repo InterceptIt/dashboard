@@ -89,77 +89,153 @@ function generateThroughputData(days: number) {
   return data;
 }
 
-// Generate mock slowest requests
+// Generate mock slowest requests with more data
 const mockSlowestRequests = [
-  { id: 'trace-001', name: 'Document Analysis', model: 'gpt-4', latency: 4823, tokens: 8500, status: 'success' },
-  { id: 'trace-002', name: 'Code Generation', model: 'claude-3-opus', latency: 3912, tokens: 12000, status: 'success' },
-  { id: 'trace-003', name: 'Content Moderation', model: 'gpt-4-turbo', latency: 3456, tokens: 4200, status: 'error' },
-  { id: 'trace-004', name: 'Translation', model: 'gpt-4', latency: 2987, tokens: 3100, status: 'success' },
-  { id: 'trace-005', name: 'Summarization', model: 'claude-3-sonnet', latency: 2654, tokens: 6800, status: 'success' },
+  { id: 'trace-001', name: 'Document Analysis', model: 'gpt-4', provider: 'openai', latency: 4823, tokens: 8500, cost: 0.42, status: 'success', time: '2 min ago' },
+  { id: 'trace-002', name: 'Code Generation', model: 'claude-3-opus', provider: 'anthropic', latency: 3912, tokens: 12000, cost: 0.89, status: 'success', time: '5 min ago' },
+  { id: 'trace-003', name: 'Content Moderation', model: 'gpt-4-turbo', provider: 'openai', latency: 3456, tokens: 4200, cost: 0.18, status: 'error', time: '8 min ago' },
+  { id: 'trace-004', name: 'Translation', model: 'gpt-4', provider: 'openai', latency: 2987, tokens: 3100, cost: 0.15, status: 'success', time: '12 min ago' },
+  { id: 'trace-005', name: 'Summarization', model: 'claude-3-sonnet', provider: 'anthropic', latency: 2654, tokens: 6800, cost: 0.34, status: 'success', time: '15 min ago' },
 ];
 
-// Generate heatmap data (hour x day of week)
-function generateHeatmapData() {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const data: { day: string; hour: number; latency: number; calls: number }[] = [];
+// Get provider icon color
+function getProviderColor(provider: string): string {
+  switch (provider) {
+    case 'openai': return '#10A37F';
+    case 'anthropic': return '#D97757';
+    case 'google': return '#4285F4';
+    default: return 'var(--ink-muted)';
+  }
+}
+
+// Get latency severity
+function getLatencySeverity(latency: number): { color: string; label: string; percent: number } {
+  const maxLatency = 5000; // 5 seconds as max reference
+  const percent = Math.min((latency / maxLatency) * 100, 100);
+  if (latency < 1000) return { color: '#059669', label: 'fast', percent };
+  if (latency < 2000) return { color: '#84CC16', label: 'normal', percent };
+  if (latency < 3500) return { color: '#D97706', label: 'slow', percent };
+  return { color: '#DC2626', label: 'critical', percent };
+}
+
+// Generate GitHub-style heatmap data (last 52 weeks)
+interface HeatmapCell {
+  date: Date;
+  dateStr: string;
+  dayOfWeek: number; // 0 = Sunday, 6 = Saturday
+  weekIndex: number;
+  latency: number;
+  calls: number;
+  month: number;
+  year: number;
+}
+
+function generateGitHubHeatmapData(): { cells: HeatmapCell[]; weeks: number; months: { month: number; year: number; weekStart: number }[] } {
+  const cells: HeatmapCell[] = [];
+  const today = new Date();
+  const weeksToShow = 52;
   
-  days.forEach((day, dayIndex) => {
-    for (let hour = 0; hour < 24; hour++) {
-      // Simulate higher latency during business hours
-      const isBusinessHour = hour >= 9 && hour <= 17 && dayIndex < 5;
-      const baseLatency = isBusinessHour ? 800 : 400;
-      const variance = Math.random() * 400;
-      data.push({
-        day,
-        hour,
-        latency: Math.round(baseLatency + variance),
-        calls: Math.floor(isBusinessHour ? 500 + Math.random() * 1000 : 100 + Math.random() * 200),
+  // Find the start date (52 weeks ago, aligned to Sunday)
+  const startDate = new Date(today);
+  startDate.setDate(startDate.getDate() - (weeksToShow * 7) - startDate.getDay());
+  
+  // Track months for labels
+  const months: { month: number; year: number; weekStart: number }[] = [];
+  let lastMonth = -1;
+  
+  // Generate data for each day
+  for (let weekIndex = 0; weekIndex < weeksToShow; weekIndex++) {
+    for (let dayOfWeek = 0; dayOfWeek < 7; dayOfWeek++) {
+      const date = new Date(startDate);
+      date.setDate(date.getDate() + (weekIndex * 7) + dayOfWeek);
+      
+      // Don't include future dates
+      if (date > today) continue;
+      
+      // Track month changes
+      if (date.getMonth() !== lastMonth) {
+        months.push({ month: date.getMonth(), year: date.getFullYear(), weekStart: weekIndex });
+        lastMonth = date.getMonth();
+      }
+      
+      // Simulate data - weekdays have higher traffic/latency
+      const isWeekday = dayOfWeek >= 1 && dayOfWeek <= 5;
+      const baseLatency = isWeekday ? 600 + Math.random() * 400 : 300 + Math.random() * 300;
+      const baseCalls = isWeekday ? 200 + Math.random() * 800 : 50 + Math.random() * 150;
+      
+      // Add some variation by week (simulate seasonal patterns)
+      const weekVariance = Math.sin(weekIndex / 8) * 200;
+      
+      cells.push({
+        date,
+        dateStr: format(date, 'MMM d, yyyy'),
+        dayOfWeek,
+        weekIndex,
+        latency: Math.round(Math.max(100, baseLatency + weekVariance)),
+        calls: Math.floor(Math.max(10, baseCalls + weekVariance / 2)),
+        month: date.getMonth(),
+        year: date.getFullYear(),
       });
     }
-  });
-  return data;
+  }
+  
+  return { cells, weeks: weeksToShow, months };
 }
 
 const LATENCY_COLORS = {
-  excellent: '#059669',
-  good: '#84CC16',
-  moderate: '#D97706',
-  poor: '#DC2626',
+  excellent: '#10B981',  // Emerald
+  good: '#84CC16',       // Lime
+  moderate: '#F59E0B',   // Amber
+  poor: '#EF4444',       // Red
 };
 
+// More nuanced color interpolation for smoother heatmap
 function getHeatmapColor(latency: number): string {
-  if (latency < 500) return LATENCY_COLORS.excellent;
-  if (latency < 800) return LATENCY_COLORS.good;
-  if (latency < 1200) return LATENCY_COLORS.moderate;
-  return LATENCY_COLORS.poor;
+  // Create a smooth gradient with more color stops
+  if (latency < 300) return '#10B981';   // Emerald - excellent
+  if (latency < 500) return '#34D399';   // Light emerald
+  if (latency < 650) return '#84CC16';   // Lime - good
+  if (latency < 800) return '#A3E635';   // Light lime
+  if (latency < 950) return '#FACC15';   // Yellow
+  if (latency < 1100) return '#F59E0B';  // Amber - moderate
+  if (latency < 1300) return '#F97316';  // Orange
+  return '#EF4444';                       // Red - poor
 }
 
 export default function PerformancePage() {
   const [timeRange, setTimeRange] = useState('30');
+  const [isClient, setIsClient] = useState(false);
   const days = parseInt(timeRange, 10);
   const dateRange = useMemo(() => getDateRange(days), [days]);
 
   const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats(dateRange);
   const { data: modelUsage, isLoading: modelsLoading } = useModelUsage(dateRange);
 
-  // Generate mock data
-  const latencyTrendData = useMemo(() => generateLatencyTrend(days), [days]);
-  const throughputData = useMemo(() => generateThroughputData(days), [days]);
-  const heatmapData = useMemo(() => generateHeatmapData(), []);
+  // Ensure we only render random data on client to prevent hydration mismatch
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
 
-  // Calculate total calls and tokens
+  // Generate mock data only on client side with stable reference
+  const latencyTrendData = useMemo(() => isClient ? generateLatencyTrend(days) : [], [days, isClient]);
+  const throughputData = useMemo(() => isClient ? generateThroughputData(days) : [], [days, isClient]);
+  const heatmapData = useMemo(() => isClient ? generateGitHubHeatmapData() : { cells: [], weeks: 0, months: [] }, [isClient]);
+
+  // Calculate total calls and tokens (with safety checks)
   const totals = useMemo(() => {
-    if (!modelUsage) return { calls: 0, tokens: 0, errors: 0 };
+    if (!modelUsage || !Array.isArray(modelUsage) || modelUsage.length === 0) {
+      return { calls: 0, tokens: 0, errors: 0 };
+    }
     return {
-      calls: modelUsage.reduce((sum, m) => sum + (m.total_spans || 0), 0),
-      tokens: modelUsage.reduce((sum, m) => sum + (m.total_tokens || 0), 0),
-      errors: modelUsage.reduce((sum, m) => sum + (m.error_count || 0), 0),
+      calls: modelUsage.reduce((sum, m) => sum + (Number(m.total_spans) || 0), 0),
+      tokens: modelUsage.reduce((sum, m) => sum + (Number(m.total_tokens) || 0), 0),
+      errors: modelUsage.reduce((sum, m) => sum + (Number(m.error_count) || 0), 0),
     };
   }, [modelUsage]);
 
-  // Calculate error rate
+  // Calculate error rate (safely handle division by zero)
   const errorRate = useMemo(() => {
-    if (totals.calls === 0) return 0;
+    if (!totals.calls || totals.calls === 0) return 0;
     return (totals.errors / totals.calls) * 100;
   }, [totals]);
 
@@ -250,7 +326,7 @@ export default function PerformancePage() {
           <div className={styles.cardContent}>
             <span className={styles.cardLabel}>Error Rate</span>
             <span className={styles.cardValue}>
-              {modelsLoading ? '...' : `${errorRate.toFixed(2)}%`}
+              {modelsLoading ? '...' : `${(Number.isFinite(errorRate) ? errorRate : 0).toFixed(2)}%`}
             </span>
             <div className={styles.cardSubtext}>{formatCompact(totals.errors)} errors</div>
           </div>
@@ -263,7 +339,9 @@ export default function PerformancePage() {
           <div className={styles.cardContent}>
             <span className={styles.cardLabel}>Avg RPS</span>
             <span className={styles.cardValue}>
-              {Math.round(throughputData.reduce((s, d) => s + d.rps, 0) / throughputData.length)}
+              {throughputData.length > 0 
+                ? Math.round(throughputData.reduce((s, d) => s + d.rps, 0) / throughputData.length) 
+                : '...'}
             </span>
             <div className={styles.cardSubtext}>Requests/second</div>
           </div>
@@ -447,102 +525,230 @@ export default function PerformancePage() {
           </div>
         </div>
 
-        {/* Slowest Requests */}
-        <div className={styles.tableCard}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Slowest Requests</h3>
-            <Link href="/traces" className={styles.cardLink}>
-              View all <ExternalLink size={12} />
+        {/* Slowest Requests - Enhanced */}
+        <div className={styles.slowestCard}>
+          <div className={styles.slowestHeader}>
+            <div className={styles.slowestHeaderLeft}>
+              <div className={styles.slowestIcon}>
+                <AlertTriangle size={18} />
+              </div>
+              <div>
+                <h3 className={styles.slowestTitle}>Slowest Requests</h3>
+                <p className={styles.slowestSubtitle}>Top 5 highest latency traces</p>
+              </div>
+            </div>
+            <Link href="/traces?sort=duration_ms&order=desc" className={styles.slowestLink}>
+              View all <ExternalLink size={14} />
             </Link>
           </div>
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Request</th>
-                  <th>Model</th>
-                  <th>Latency</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mockSlowestRequests.map((req) => (
-                  <tr key={req.id}>
-                    <td>
-                      <Link href={`/traces/${req.id}`} className={styles.requestLink}>
-                        {req.name}
-                      </Link>
-                    </td>
-                    <td className={styles.modelCell}>{req.model}</td>
-                    <td className={styles.latencyCell}>{formatDuration(req.latency)}</td>
-                    <td>
-                      <span className={`${styles.statusBadge} ${styles[req.status]}`}>
-                        {req.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className={styles.slowestList}>
+            {mockSlowestRequests.map((req, index) => {
+              const severity = getLatencySeverity(req.latency);
+              return (
+                <Link 
+                  key={req.id} 
+                  href={`/traces/${req.id}`} 
+                  className={styles.slowestItem}
+                >
+                  <div className={styles.slowestRank} data-severity={severity.label}>
+                    {index + 1}
+                  </div>
+                  <div className={styles.slowestContent}>
+                    <div className={styles.slowestMain}>
+                      <div className={styles.slowestInfo}>
+                        <span className={styles.slowestName}>{req.name}</span>
+                        <div className={styles.slowestMeta}>
+                          <span 
+                            className={styles.slowestModel}
+                            style={{ '--provider-color': getProviderColor(req.provider) } as React.CSSProperties}
+                          >
+                            {req.model}
+                          </span>
+                          <span className={styles.slowestDot}>•</span>
+                          <span className={styles.slowestTokens}>{formatCompact(req.tokens)} tokens</span>
+                          <span className={styles.slowestDot}>•</span>
+                          <span className={styles.slowestTime}>{req.time}</span>
+                        </div>
+                      </div>
+                      <div className={styles.slowestStats}>
+                        <div className={styles.slowestLatency} style={{ color: severity.color }}>
+                          <Clock size={14} />
+                          <span>{formatDuration(req.latency)}</span>
+                        </div>
+                        <span className={`${styles.slowestStatus} ${styles[`status_${req.status}`]}`}>
+                          {req.status === 'success' ? <CheckCircle size={12} /> : <AlertTriangle size={12} />}
+                          {req.status}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.slowestBar}>
+                      <div 
+                        className={styles.slowestBarFill}
+                        style={{ 
+                          width: `${severity.percent}%`,
+                          backgroundColor: severity.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Latency Heatmap */}
+      {/* GitHub-Style Latency Heatmap */}
       <div className={styles.heatmapCard}>
-        <div className={styles.chartHeader}>
-          <h3 className={styles.chartTitle}>Latency Heatmap</h3>
-          <span className={styles.chartSubtitle}>Average latency by hour and day of week</span>
-        </div>
-        <div className={styles.heatmapBody}>
-          <div className={styles.heatmapContainer}>
-            <div className={styles.heatmapYAxis}>
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                <span key={day} className={styles.heatmapDayLabel}>{day}</span>
-              ))}
+        <div className={styles.heatmapHeader}>
+          <div className={styles.heatmapHeaderLeft}>
+            <div className={styles.heatmapIcon}>
+              <Activity size={18} />
             </div>
-            <div className={styles.heatmapGrid}>
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                <div key={day} className={styles.heatmapRow}>
-                  {Array.from({ length: 24 }, (_, hour) => {
-                    const cell = heatmapData.find(d => d.day === day && d.hour === hour);
-                    return (
-                      <div
-                        key={hour}
-                        className={styles.heatmapCell}
-                        style={{ backgroundColor: getHeatmapColor(cell?.latency || 0) }}
-                        title={`${day} ${hour}:00 - ${formatDuration(cell?.latency || 0)} (${cell?.calls || 0} calls)`}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
+            <div>
+              <h3 className={styles.heatmapTitle}>Activity Overview</h3>
+              <p className={styles.heatmapSubtitle}>
+                {heatmapData.cells.length > 0 
+                  ? `${formatCompact(heatmapData.cells.reduce((sum, c) => sum + c.calls, 0))} requests in the last year`
+                  : 'Loading activity data...'}
+              </p>
             </div>
-          </div>
-          <div className={styles.heatmapXAxis}>
-            {[0, 6, 12, 18, 23].map(hour => (
-              <span key={hour} className={styles.heatmapHourLabel}>{hour}:00</span>
-            ))}
           </div>
           <div className={styles.heatmapLegend}>
-            <span className={styles.legendLabel}>Latency:</span>
-            <div className={styles.legendItem}>
-              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.excellent }} />
-              <span>&lt;500ms</span>
+            <span className={styles.legendLabel}>Less</span>
+            <div className={styles.legendSquares}>
+              <div className={styles.legendSquare} style={{ backgroundColor: '#ebedf0' }} />
+              <div className={styles.legendSquare} style={{ backgroundColor: '#9be9a8' }} />
+              <div className={styles.legendSquare} style={{ backgroundColor: '#40c463' }} />
+              <div className={styles.legendSquare} style={{ backgroundColor: '#30a14e' }} />
+              <div className={styles.legendSquare} style={{ backgroundColor: '#216e39' }} />
             </div>
-            <div className={styles.legendItem}>
-              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.good }} />
-              <span>500-800ms</span>
+            <span className={styles.legendLabel}>More</span>
+          </div>
+        </div>
+        <div className={styles.heatmapBody}>
+          {!isClient ? (
+            <div className={styles.heatmapLoading}>Loading heatmap...</div>
+          ) : (
+          <>
+          <div className={styles.githubContainer}>
+            {/* Month Labels Row */}
+            <div className={styles.githubMonthRow}>
+              <div className={styles.githubDayLabelSpacer} />
+              <div className={styles.githubMonthLabels}>
+                {(() => {
+                  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                  const cellSize = 12; // Size of each cell
+                  const gap = 3; // Gap between cells
+                  const weekWidth = cellSize + gap;
+                  
+                  return heatmapData.months.map((m, idx) => {
+                    const nextMonth = heatmapData.months[idx + 1];
+                    const weekSpan = nextMonth ? nextMonth.weekStart - m.weekStart : heatmapData.weeks - m.weekStart;
+                    // Only show label if there's enough space (at least 3 weeks)
+                    if (weekSpan < 3) return null;
+                    
+                    return (
+                      <span 
+                        key={`${m.month}-${m.year}-${idx}`} 
+                        className={styles.githubMonthLabel}
+                        style={{ 
+                          left: `${m.weekStart * weekWidth}px`,
+                        }}
+                      >
+                        {monthNames[m.month]}
+                      </span>
+                    );
+                  });
+                })()}
+              </div>
             </div>
-            <div className={styles.legendItem}>
-              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.moderate }} />
-              <span>800-1200ms</span>
-            </div>
-            <div className={styles.legendItem}>
-              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.poor }} />
-              <span>&gt;1200ms</span>
+            
+            {/* Main Grid Area */}
+            <div className={styles.githubHeatmapWrapper}>
+              {/* Day Labels */}
+              <div className={styles.githubDayLabels}>
+                <span></span>
+                <span>Mon</span>
+                <span></span>
+                <span>Wed</span>
+                <span></span>
+                <span>Fri</span>
+                <span></span>
+              </div>
+              
+              {/* Heatmap Grid - 52 columns (weeks) x 7 rows (days) */}
+              <div className={styles.githubGrid}>
+                {Array.from({ length: heatmapData.weeks }, (_, weekIndex) => (
+                  <div key={weekIndex} className={styles.githubWeekColumn}>
+                    {Array.from({ length: 7 }, (_, dayOfWeek) => {
+                      const cell = heatmapData.cells.find(
+                        c => c.weekIndex === weekIndex && c.dayOfWeek === dayOfWeek
+                      );
+                      
+                      if (!cell) {
+                        return <div key={dayOfWeek} className={styles.githubCellEmpty} />;
+                      }
+                      
+                      // GitHub-style color based on call intensity
+                      const maxCalls = 800;
+                      const intensity = Math.min(cell.calls / maxCalls, 1);
+                      let bgColor = '#ebedf0';
+                      if (intensity > 0.8) bgColor = '#216e39';
+                      else if (intensity > 0.6) bgColor = '#30a14e';
+                      else if (intensity > 0.4) bgColor = '#40c463';
+                      else if (intensity > 0.1) bgColor = '#9be9a8';
+                      
+                      return (
+                        <div
+                          key={dayOfWeek}
+                          className={styles.githubCell}
+                          style={{ backgroundColor: bgColor }}
+                        >
+                          <div className={styles.githubTooltip}>
+                            <strong>{formatCompact(cell.calls)} requests</strong>
+                            <span className={styles.githubTooltipDate}>{cell.dateStr}</span>
+                            <div className={styles.githubTooltipLatency}>
+                              <Clock size={11} />
+                              <span>Avg: {formatDuration(cell.latency)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
+          
+          {/* Stats Row */}
+          <div className={styles.heatmapStats}>
+            <div className={styles.heatmapStatItem}>
+              <span className={styles.heatmapStatLabel}>Total Requests</span>
+              <span className={styles.heatmapStatValue}>
+                {formatCompact(heatmapData.cells.reduce((sum, c) => sum + c.calls, 0))}
+              </span>
+            </div>
+            <div className={styles.heatmapStatItem}>
+              <span className={styles.heatmapStatLabel}>Avg Latency</span>
+              <span className={styles.heatmapStatValue} style={{ color: LATENCY_COLORS.excellent }}>
+                {heatmapData.cells.length > 0 
+                  ? formatDuration(Math.round(heatmapData.cells.reduce((sum, c) => sum + c.latency, 0) / heatmapData.cells.length))
+                  : '...'}
+              </span>
+            </div>
+            <div className={styles.heatmapStatItem}>
+              <span className={styles.heatmapStatLabel}>Busiest Day</span>
+              <span className={styles.heatmapStatValue} style={{ color: LATENCY_COLORS.moderate }}>
+                {heatmapData.cells.length > 0 
+                  ? heatmapData.cells.reduce((max, c) => c.calls > max.calls ? c : max, heatmapData.cells[0]).dateStr
+                  : '...'}
+              </span>
+            </div>
+          </div>
+          </>
+          )}
         </div>
       </div>
     </div>
