@@ -12,6 +12,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { Button } from '@/components/core';
+import { CreateBudgetModal } from '@/components/budget';
 import { useBudgets } from '@/lib/hooks';
 import { formatCurrency } from '@/lib/utils';
 import styles from './page.module.css';
@@ -234,6 +235,12 @@ export default function BudgetPage() {
           </Button>
         </div>
       )}
+
+      {/* Create Budget Modal */}
+      <CreateBudgetModal 
+        isOpen={showCreateModal} 
+        onClose={() => setShowCreateModal(false)} 
+      />
     </div>
   );
 }

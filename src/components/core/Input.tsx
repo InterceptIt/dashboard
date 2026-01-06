@@ -7,12 +7,13 @@ import styles from './Input.module.css';
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  helperText?: string;
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, icon, iconPosition = 'left', id, ...props }, ref) => {
+  ({ className, label, error, helperText, icon, iconPosition = 'left', id, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
@@ -42,6 +43,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && <span className={styles.error}>{error}</span>}
+        {helperText && !error && <span className={styles.helperText}>{helperText}</span>}
       </div>
     );
   }

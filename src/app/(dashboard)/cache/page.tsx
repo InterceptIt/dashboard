@@ -63,17 +63,20 @@ export default function CacheAnalyticsPage() {
   const days = parseInt(timeRange, 10);
   const dateRange = useMemo(() => getDateRange(days), [days]);
 
-  const { data: cacheSummary, isLoading: summaryLoading } = useQuery({
+  const { data: cacheSummaryResponse, isLoading: summaryLoading } = useQuery({
     queryKey: ['cache-summary', dateRange],
     queryFn: () => analyticsApi.getCacheSummary(dateRange),
     staleTime: 30_000,
   });
 
-  const { data: cacheROI, isLoading: roiLoading } = useQuery({
+  const { data: cacheROIResponse, isLoading: roiLoading } = useQuery({
     queryKey: ['cache-roi', dateRange],
     queryFn: () => analyticsApi.getCacheROI(dateRange),
     staleTime: 60_000,
   });
+
+  const cacheSummary = cacheSummaryResponse?.data;
+  const cacheROI = cacheROIResponse?.data;
 
   const overallHitRate = cacheSummary?.overall_hit_rate || 0;
   const totalSaved = cacheSummary?.total_cost_saved || 0;

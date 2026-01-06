@@ -26,6 +26,9 @@ export { ragAnalyticsApi } from './rag-analytics';
 export { promptsApi, foldersApi } from './prompts';
 export { playgroundApi } from './playground';
 
+// Budgets (Phase 3)
+export { budgetsApi } from './budgets';
+
 // Health
 export { healthApi } from './health';
 

@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import { Plus, GripVertical, Edit2, Copy, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button, Badge, Input, Textarea } from '@/components/core';
+import { ExampleCard } from './ExampleCard';
 import type { FewShotExample } from '@/types';
 import styles from './ExampleList.module.css';
 

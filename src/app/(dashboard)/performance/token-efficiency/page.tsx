@@ -28,7 +28,7 @@ import { Select } from '@/components/core';
 import { useQuery } from '@tanstack/react-query';
 import { analyticsApi } from '@/lib/api';
 import { formatCompact } from '@/lib/utils';
-import styles from '../cost/page.module.css';
+import styles from './page.module.css';
 
 const timeRangeOptions = [
   { value: '7', label: 'Last 7 days' },

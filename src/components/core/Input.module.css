@@ -90,3 +90,9 @@
   color: var(--accent-error);
 }
 
+.helperText {
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+  line-height: 1.4;
+}
+
