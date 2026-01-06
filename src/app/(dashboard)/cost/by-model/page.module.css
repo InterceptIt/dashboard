@@ -3,9 +3,9 @@
    ============================================================================= */
 
 .page {
-  padding: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
 /* Header */
@@ -13,20 +13,20 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 24px;
+  gap: var(--space-4);
 }
 
 .headerLeft {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .backLink {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
   color: var(--ink-muted);
   text-decoration: none;
   transition: color 0.15s;
@@ -37,43 +37,42 @@
 }
 
 .title {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--ink-primary);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--ink-base);
   margin: 0;
 }
 
 .subtitle {
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--ink-muted);
   margin: 0;
 }
 
 .headerRight {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
 }
 
 /* Summary Row */
 .summaryRow {
   display: flex;
-  gap: 32px;
-  padding: 20px 24px;
-  background: var(--surface-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  margin-bottom: 24px;
+  gap: var(--space-8);
+  padding: var(--space-5) var(--space-6);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
 }
 
 .summaryItem {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .summaryLabel {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--ink-muted);
   text-transform: uppercase;
@@ -81,35 +80,34 @@
 }
 
 .summaryValue {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--ink-primary);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--ink-base);
   font-variant-numeric: tabular-nums;
 }
 
 /* Chart Card */
 .chartCard {
-  background: var(--surface-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  margin-bottom: 24px;
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
 .chartHeader {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-subtle);
 }
 
 .chartTitle {
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--ink-base);
   margin: 0;
 }
 
 .chartBody {
-  padding: 20px;
+  padding: var(--space-5);
   min-height: 300px;
 }
 
@@ -120,14 +118,14 @@
   justify-content: center;
   height: 280px;
   color: var(--ink-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 /* Table Card */
 .tableCard {
-  background: var(--surface-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -138,22 +136,22 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .table thead {
-  background: var(--surface-secondary);
+  background-color: var(--surface-sunken);
 }
 
 .table th {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   text-align: left;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-subtle);
   white-space: nowrap;
 }
 
@@ -168,17 +166,17 @@
 }
 
 .thSortable:hover {
-  color: var(--ink-primary);
+  color: var(--ink-base);
 }
 
 .thSortable svg {
   display: inline-block;
   vertical-align: middle;
-  margin-left: 4px;
+  margin-left: var(--space-1);
 }
 
 .table tbody tr {
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-subtle);
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -188,23 +186,23 @@
 }
 
 .table tbody tr:hover {
-  background: var(--surface-secondary);
+  background-color: var(--surface-sunken);
 }
 
 .rowExpanded {
-  background: var(--surface-secondary);
+  background-color: var(--surface-sunken);
 }
 
 .table td {
-  padding: 14px 16px;
-  color: var(--ink-primary);
+  padding: var(--space-4);
+  color: var(--ink-base);
   vertical-align: middle;
 }
 
 .tableLoading,
 .tableEmpty {
   text-align: center;
-  padding: 40px !important;
+  padding: var(--space-8) !important;
   color: var(--ink-muted);
 }
 
@@ -212,7 +210,7 @@
 .tdModel {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .modelDot {
@@ -230,11 +228,11 @@
 
 .modelName {
   font-weight: 500;
-  color: var(--ink-primary);
+  color: var(--ink-base);
 }
 
 .modelProvider {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
 }
 
@@ -248,7 +246,7 @@
 .latencyValue {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--ink-muted);
 }
 
@@ -259,11 +257,11 @@
 /* Error Rate */
 .errorRate {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
   font-weight: 500;
-  background: var(--surface-secondary);
+  background-color: var(--surface-sunken);
   color: var(--ink-muted);
 }
 
@@ -276,14 +274,14 @@
 .shareCell {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 140px;
 }
 
 .shareBar {
   flex: 1;
   height: 6px;
-  background: var(--surface-secondary);
+  background-color: var(--surface-sunken);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -295,7 +293,7 @@
 }
 
 .sharePercent {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
@@ -305,22 +303,22 @@
 
 /* Tooltip */
 .tooltip {
-  background: var(--surface-primary);
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  padding: 10px 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-lg);
 }
 
 .tooltipLabel {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
-  color: var(--ink-primary);
-  margin: 0 0 4px;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-1);
 }
 
 .tooltipValue {
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-primary);
   margin: 0;
@@ -330,27 +328,23 @@
 @media (max-width: 900px) {
   .summaryRow {
     flex-wrap: wrap;
-    gap: 20px;
+    gap: var(--space-5);
   }
 
   .summaryItem {
-    min-width: calc(50% - 10px);
+    min-width: calc(50% - var(--space-3));
   }
 }
 
 @media (max-width: 600px) {
-  .page {
-    padding: 16px;
-  }
-
   .header {
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-4);
   }
 
   .summaryRow {
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-4);
   }
 
   .summaryItem {
@@ -358,6 +352,6 @@
   }
 
   .summaryValue {
-    font-size: 20px;
+    font-size: var(--text-lg);
   }
 }

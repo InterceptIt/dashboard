@@ -1,0 +1,353 @@
+/* =============================================================================
+   Budget Management Page Styles
+   ============================================================================= */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.headerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.headerRight {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* Summary Cards */
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+.summaryCard {
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.cardIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cardIcon[data-variant="primary"] {
+  background: rgba(13, 115, 119, 0.1);
+  color: var(--accent-primary);
+}
+
+.cardIcon[data-variant="warning"] {
+  background: rgba(217, 119, 6, 0.1);
+  color: #D97706;
+}
+
+.cardIcon[data-variant="success"] {
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+}
+
+.cardIcon[data-variant="error"] {
+  background: rgba(220, 38, 38, 0.1);
+  color: #DC2626;
+}
+
+.cardIcon[data-variant="info"] {
+  background: rgba(124, 58, 237, 0.1);
+  color: #7C3AED;
+}
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cardLabel {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cardValue {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--ink-base);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.cardSubtext {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+/* Budget List */
+.budgetList {
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.listHeader {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-subtle);
+}
+
+.listTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.listContent {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Budget Item */
+.budgetItem {
+  display: flex;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  border-bottom: var(--border-subtle);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.budgetItem:last-child {
+  border-bottom: none;
+}
+
+.budgetItem:hover {
+  background-color: var(--surface-sunken);
+}
+
+.budgetMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.budgetInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.budgetName {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink-base);
+}
+
+.budgetMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  padding: 2px var(--space-2);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+}
+
+/* Progress Bar */
+.budgetProgress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.progressBar {
+  position: relative;
+  height: 8px;
+  background-color: var(--surface-sunken);
+  border-radius: 4px;
+  overflow: visible;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.progressMarker {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 12px;
+  background-color: var(--ink-muted);
+  opacity: 0.3;
+  transform: translateX(-50%);
+}
+
+.progressLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+/* Budget Stats */
+.budgetStats {
+  display: flex;
+  gap: var(--space-6);
+  flex-shrink: 0;
+}
+
+.budgetStat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 100px;
+}
+
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.statValue {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.statValue.negative {
+  color: #DC2626;
+}
+
+.statusBadge {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.alertsInfo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+/* Empty State */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12);
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  gap: var(--space-4);
+}
+
+.emptyState svg {
+  color: var(--ink-disabled);
+}
+
+.emptyState h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.emptyState p {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .budgetItem {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .budgetStats {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+}
+
+@media (max-width: 900px) {
+  .summaryCards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .summaryCards {
+    grid-template-columns: 1fr;
+  }
+
+  .cardValue {
+    font-size: var(--text-xl);
+  }
+
+  .budgetStats {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .budgetStat {
+    flex-direction: row;
+    justify-content: space-between;
+    min-width: 100%;
+  }
+}

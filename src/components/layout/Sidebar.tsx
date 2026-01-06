@@ -17,6 +17,7 @@ import {
   Play,
   DollarSign,
   Gauge,
+  Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/core';
@@ -38,6 +39,7 @@ const mainNavItems: NavItem[] = [
   { href: '/analytics', icon: <BarChart3 size={20} />, label: 'Analytics' },
   { href: '/cost', icon: <DollarSign size={20} />, label: 'Cost' },
   { href: '/performance', icon: <Gauge size={20} />, label: 'Performance' },
+  { href: '/budget', icon: <Wallet size={20} />, label: 'Budget' },
 ];
 
 const bottomNavItems: NavItem[] = [
