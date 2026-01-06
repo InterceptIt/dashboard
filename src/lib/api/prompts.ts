@@ -10,6 +10,9 @@ import type {
   PromptDiff,
   Folder,
   PaginatedResponse,
+  FewShotExample,
+  Deployment,
+  DeploymentEnvironment,
 } from '@/types';
 
 export interface ListPromptsParams {
@@ -185,5 +188,92 @@ export const foldersApi = {
   async delete(folderId: string, movePromptsTo?: string) {
     const params = movePromptsTo ? { move_prompts_to: movePromptsTo } : {};
     return apiClient.delete(`/folders/${folderId}`, params);
+  },
+};
+
+// === Few-Shot Examples API ===
+
+import type { FewShotExample, Deployment, DeploymentEnvironment } from '@/types';
+
+export interface CreateExamplePayload {
+  name: string;
+  input: Record<string, unknown>;
+  output: string;
+  is_active?: boolean;
+  order_index?: number;
+}
+
+export interface UpdateExamplePayload {
+  name?: string;
+  input?: Record<string, unknown>;
+  output?: string;
+  is_active?: boolean;
+  order_index?: number;
+}
+
+export const examplesApi = {
+  async list(promptId: string) {
+    return apiClient.get<FewShotExample[]>(`/prompts/${promptId}/examples`);
+  },
+
+  async create(promptId: string, payload: CreateExamplePayload) {
+    return apiClient.post<FewShotExample, CreateExamplePayload>(
+      `/prompts/${promptId}/examples`,
+      payload
+    );
+  },
+
+  async update(promptId: string, exampleId: string, payload: UpdateExamplePayload) {
+    return apiClient.patch<FewShotExample, UpdateExamplePayload>(
+      `/prompts/${promptId}/examples/${exampleId}`,
+      payload
+    );
+  },
+
+  async delete(promptId: string, exampleId: string) {
+    return apiClient.delete(`/prompts/${promptId}/examples/${exampleId}`);
+  },
+
+  async reorder(promptId: string, exampleIds: string[]) {
+    return apiClient.post(`/prompts/${promptId}/examples/reorder`, { example_ids: exampleIds });
+  },
+};
+
+// === Deployments API ===
+
+export interface DeployPayload {
+  version: number;
+  environment: DeploymentEnvironment;
+  traffic_percentage?: number;
+}
+
+export interface UpdateCanaryPayload {
+  traffic_percentage: number;
+}
+
+export const deploymentsApi = {
+  async list(promptId: string) {
+    return apiClient.get<Deployment[]>(`/prompts/${promptId}/deployments`);
+  },
+
+  async deploy(promptId: string, payload: DeployPayload) {
+    return apiClient.post<Deployment, DeployPayload>(
+      `/prompts/${promptId}/deploy`,
+      payload
+    );
+  },
+
+  async rollback(promptId: string, environment: DeploymentEnvironment, targetVersion: number) {
+    return apiClient.post<Deployment>(`/prompts/${promptId}/rollback`, {
+      environment,
+      target_version: targetVersion,
+    });
+  },
+
+  async updateCanary(promptId: string, environment: DeploymentEnvironment, percentage: number) {
+    return apiClient.patch<Deployment, UpdateCanaryPayload>(
+      `/prompts/${promptId}/canary`,
+      { traffic_percentage: percentage }
+    );
   },
 };

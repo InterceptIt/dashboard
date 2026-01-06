@@ -288,3 +288,168 @@ export function useMovePrompt() {
     },
   });
 }
+
+
+// === Example Hooks ===
+
+import { examplesApi, deploymentsApi, type CreateExamplePayload, type UpdateExamplePayload, type DeployPayload } from '@/lib/api/prompts';
+import type { FewShotExample, Deployment, DeploymentEnvironment } from '@/types';
+
+export const exampleKeys = {
+  all: ['examples'] as const,
+  list: (promptId: string) => [...exampleKeys.all, promptId] as const,
+};
+
+export const deploymentKeys = {
+  all: ['deployments'] as const,
+  list: (promptId: string) => [...deploymentKeys.all, promptId] as const,
+};
+
+export function usePromptExamples(promptId: string) {
+  return useQuery({
+    queryKey: exampleKeys.list(promptId),
+    queryFn: async () => {
+      const response = await examplesApi.list(promptId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch examples');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId,
+  });
+}
+
+export function useCreateExample() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, payload }: { promptId: string; payload: CreateExamplePayload }) => {
+      const response = await examplesApi.create(promptId, payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to create example');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: exampleKeys.list(promptId) });
+    },
+  });
+}
+
+export function useUpdateExample() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, exampleId, payload }: { promptId: string; exampleId: string; payload: UpdateExamplePayload }) => {
+      const response = await examplesApi.update(promptId, exampleId, payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to update example');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: exampleKeys.list(promptId) });
+    },
+  });
+}
+
+export function useDeleteExample() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, exampleId }: { promptId: string; exampleId: string }) => {
+      const response = await examplesApi.delete(promptId, exampleId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to delete example');
+      }
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: exampleKeys.list(promptId) });
+    },
+  });
+}
+
+export function useReorderExamples() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, exampleIds }: { promptId: string; exampleIds: string[] }) => {
+      const response = await examplesApi.reorder(promptId, exampleIds);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to reorder examples');
+      }
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: exampleKeys.list(promptId) });
+    },
+  });
+}
+
+// === Deployment Hooks ===
+
+export function usePromptDeployments(promptId: string) {
+  return useQuery({
+    queryKey: deploymentKeys.list(promptId),
+    queryFn: async () => {
+      const response = await deploymentsApi.list(promptId);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch deployments');
+      }
+      return response.data!;
+    },
+    enabled: !!promptId,
+  });
+}
+
+export function useDeployPrompt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, payload }: { promptId: string; payload: DeployPayload }) => {
+      const response = await deploymentsApi.deploy(promptId, payload);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to deploy prompt');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: deploymentKeys.list(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.detail(promptId) });
+    },
+  });
+}
+
+export function useRollbackDeployment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, environment, targetVersion }: { promptId: string; environment: DeploymentEnvironment; targetVersion: number }) => {
+      const response = await deploymentsApi.rollback(promptId, environment, targetVersion);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to rollback deployment');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: deploymentKeys.list(promptId) });
+      queryClient.invalidateQueries({ queryKey: promptKeys.detail(promptId) });
+    },
+  });
+}
+
+export function useUpdateCanary() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ promptId, environment, percentage }: { promptId: string; environment: DeploymentEnvironment; percentage: number }) => {
+      const response = await deploymentsApi.updateCanary(promptId, environment, percentage);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to update canary');
+      }
+      return response.data!;
+    },
+    onSuccess: (_, { promptId }) => {
+      queryClient.invalidateQueries({ queryKey: deploymentKeys.list(promptId) });
+    },
+  });
+}

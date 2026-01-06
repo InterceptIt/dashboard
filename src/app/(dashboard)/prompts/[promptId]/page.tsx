@@ -12,10 +12,24 @@ import {
   GitCompare,
 } from 'lucide-react';
 import { Button, Badge, Input, Select } from '@/components/core';
-import { PromptEditor, VariablePanel, VersionDiff } from '@/components/prompt';
-import { usePrompt, usePromptVersions, useCreateVersion, usePromptDiff } from '@/lib/hooks';
+import { PromptEditor, VariablePanel, VersionDiff, ExampleList, DeploymentPanel } from '@/components/prompt';
+import { 
+  usePrompt, 
+  usePromptVersions, 
+  useCreateVersion, 
+  usePromptDiff,
+  usePromptExamples,
+  useCreateExample,
+  useUpdateExample,
+  useDeleteExample,
+  useReorderExamples,
+  usePromptDeployments,
+  useDeployPrompt,
+  useRollbackDeployment,
+  useUpdateCanary,
+} from '@/lib/hooks';
 import { formatRelativeTime } from '@/lib/utils';
-import type { PromptVariable } from '@/types';
+import type { PromptVariable, FewShotExample, DeploymentEnvironment } from '@/types';
 import styles from './page.module.css';
 
 type TabType = 'editor' | 'versions' | 'examples' | 'deployments';
@@ -40,6 +54,19 @@ export default function PromptDetailPage() {
   const { data: versions } = usePromptVersions(promptId);
   const createVersion = useCreateVersion();
   const { data: diffData, isLoading: diffLoading } = usePromptDiff(promptId, diffV1, diffV2);
+  
+  // Examples hooks
+  const { data: examples = [], isLoading: examplesLoading } = usePromptExamples(promptId);
+  const createExample = useCreateExample();
+  const updateExample = useUpdateExample();
+  const deleteExample = useDeleteExample();
+  const reorderExamples = useReorderExamples();
+  
+  // Deployments hooks
+  const { data: deployments = [], isLoading: deploymentsLoading } = usePromptDeployments(promptId);
+  const deployPrompt = useDeployPrompt();
+  const rollbackDeployment = useRollbackDeployment();
+  const updateCanary = useUpdateCanary();
 
   // Initialize content from prompt
   useEffect(() => {
@@ -282,14 +309,71 @@ export default function PromptDetailPage() {
       )}
 
       {activeTab === 'examples' && (
-        <div className={styles.placeholder}>
-          <p>Few-shot examples coming soon...</p>
+        <div className={styles.examplesContent}>
+          <ExampleList
+            examples={examples}
+            isLoading={examplesLoading}
+            onAdd={async (example) => {
+              await createExample.mutateAsync({
+                promptId,
+                payload: {
+                  name: example.name,
+                  input: example.input,
+                  output: example.output,
+                  is_active: example.is_active,
+                  order_index: example.order_index,
+                },
+              });
+            }}
+            onUpdate={async (exampleId, updates) => {
+              await updateExample.mutateAsync({
+                promptId,
+                exampleId,
+                payload: updates,
+              });
+            }}
+            onDelete={async (exampleId) => {
+              await deleteExample.mutateAsync({ promptId, exampleId });
+            }}
+            onReorder={async (reorderedExamples) => {
+              await reorderExamples.mutateAsync({
+                promptId,
+                exampleIds: reorderedExamples.map(e => e.example_id),
+              });
+            }}
+          />
         </div>
       )}
 
       {activeTab === 'deployments' && (
-        <div className={styles.placeholder}>
-          <p>Deployment management coming soon...</p>
+        <div className={styles.deploymentsContent}>
+          <DeploymentPanel
+            promptId={promptId}
+            currentVersion={prompt.current_version}
+            versions={versions || []}
+            deployments={deployments}
+            isLoading={deploymentsLoading}
+            onDeploy={async (version, environment) => {
+              await deployPrompt.mutateAsync({
+                promptId,
+                payload: { version, environment },
+              });
+            }}
+            onRollback={async (environment, targetVersion) => {
+              await rollbackDeployment.mutateAsync({
+                promptId,
+                environment,
+                targetVersion,
+              });
+            }}
+            onUpdateCanary={async (environment, percentage) => {
+              await updateCanary.mutateAsync({
+                promptId,
+                environment,
+                percentage,
+              });
+            }}
+          />
         </div>
       )}
     </div>
