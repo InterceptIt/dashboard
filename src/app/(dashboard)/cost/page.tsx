@@ -14,6 +14,8 @@ import {
   PieChart as PieChartIcon,
   Activity,
   ChevronRight,
+  Clock,
+  Zap,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -33,7 +35,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { Select } from '@/components/core';
 import { useCostSummary, useDailyCosts, useModelUsage, useCostBreakdown } from '@/lib/hooks';
-import { formatCurrency, formatCompact } from '@/lib/utils';
+import { formatCurrency, formatCompact, formatDuration } from '@/lib/utils';
 import styles from './page.module.css';
 
 const timeRangeOptions = [
@@ -477,6 +479,56 @@ export default function CostOverviewPage() {
           </div>
         </div>
       </div>
+
+      {/* Model Performance Table */}
+      {modelUsage && modelUsage.length > 0 && (
+        <div className={styles.tableSection}>
+          <div className={styles.tableHeader}>
+            <h3 className={styles.tableTitle}>Model Performance</h3>
+            <Link href="/cost/by-model" className={styles.cardLink}>
+              View details <ChevronRight size={14} />
+            </Link>
+          </div>
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Provider</th>
+                  <th>Calls</th>
+                  <th>Tokens</th>
+                  <th>Cost</th>
+                  <th>Avg Latency</th>
+                  <th>Error Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modelUsage.slice(0, 6).map((model, index) => (
+                  <tr key={model.model}>
+                    <td className={styles.modelCell}>
+                      <span className={styles.modelDot} style={{ backgroundColor: getModelColor(model.model, index) }} />
+                      {model.model}
+                    </td>
+                    <td>{model.provider}</td>
+                    <td>{formatCompact(model.total_spans || 0)}</td>
+                    <td>{formatCompact(model.total_tokens)}</td>
+                    <td className={styles.costCell}>{formatCurrency(model.total_cost)}</td>
+                    <td>
+                      <span className={styles.latencyCell}>
+                        <Clock size={12} />
+                        {formatDuration(model.avg_latency_ms || 0)}
+                      </span>
+                    </td>
+                    <td className={model.error_rate && model.error_rate > 5 ? styles.errorCell : ''}>
+                      {model.error_rate !== undefined ? `${model.error_rate.toFixed(1)}%` : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
