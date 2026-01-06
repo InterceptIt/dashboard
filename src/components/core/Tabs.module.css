@@ -9,9 +9,9 @@
 .tabsList {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-1);
-  background: var(--bg-tertiary);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--surface-sunken);
   border-radius: var(--radius-lg);
   width: fit-content;
 }
@@ -19,28 +19,28 @@
 .tabsTrigger {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-4);
-  font-size: var(--font-size-sm);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--ink-muted);
   background: transparent;
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast);
   white-space: nowrap;
 }
 
 .tabsTrigger:hover {
-  color: var(--text-primary);
-  background: var(--bg-secondary);
+  color: var(--ink-base);
+  background-color: var(--surface-hover);
 }
 
 .tabsTrigger[data-state='active'] {
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: var(--ink-base);
+  background-color: var(--surface-elevated);
+  box-shadow: var(--shadow-sm);
 }
 
 .tabsTrigger:focus-visible {
@@ -49,7 +49,7 @@
 }
 
 .tabsContent {
-  margin-top: var(--spacing-4);
+  margin-top: var(--space-4);
 }
 
 .tabsContent:focus-visible {

@@ -10,6 +10,9 @@ import {
   ChevronRight,
   AlertTriangle,
   RefreshCw,
+  Activity,
+  Clock,
+  DollarSign,
 } from 'lucide-react';
 import { MetricCard } from '@/components/data-display';
 import { Button, Badge } from '@/components/core';
@@ -72,7 +75,7 @@ export default function MCPOverviewPage() {
         <MetricCard
           title="Operations"
           value={overview ? formatCompact(overview.operations.total) : '-'}
-          icon={<Settings size={16} />}
+          icon={<Activity size={16} />}
           loading={overviewLoading}
         />
         <MetricCard
@@ -88,12 +91,13 @@ export default function MCPOverviewPage() {
         <MetricCard
           title="Avg Latency"
           value={overview ? formatDuration(overview.health.avg_latency_ms) : '-'}
+          icon={<Clock size={16} />}
           loading={overviewLoading}
         />
         <MetricCard
           title="Total Cost"
           value={overview ? formatCurrency(overview.costs.total) : '-'}
-          variant="warning"
+          icon={<DollarSign size={16} />}
           loading={overviewLoading}
         />
         <MetricCard
@@ -106,38 +110,45 @@ export default function MCPOverviewPage() {
       </div>
 
       {/* Operations by Type */}
-      {overview && (
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Operations by Type</h3>
-          </div>
-          <div className={styles.cardContent}>
+      <div className={styles.card}>
+        <div className={styles.cardHeader}>
+          <h3 className={styles.cardTitle}>Operations by Type</h3>
+        </div>
+        <div className={styles.cardContent}>
+          {overviewLoading ? (
+            <div className={styles.loading}>Loading operations...</div>
+          ) : overview ? (
             <div className={styles.operationBars}>
               <OperationBar
                 label="Tools"
-                icon={<Settings size={16} />}
+                icon={<Settings size={14} />}
                 count={overview.operations.by_type.mcp_tool}
                 total={overview.operations.total}
-                color="var(--mcp-tool)"
+                color="var(--mcp-tool, #8b5cf6)"
               />
               <OperationBar
                 label="Resources"
-                icon={<FileText size={16} />}
+                icon={<FileText size={14} />}
                 count={overview.operations.by_type.mcp_resource}
                 total={overview.operations.total}
-                color="var(--mcp-resource)"
+                color="var(--mcp-resource, #06b6d4)"
               />
               <OperationBar
                 label="Prompts"
-                icon={<MessageSquare size={16} />}
+                icon={<MessageSquare size={14} />}
                 count={overview.operations.by_type.mcp_prompt}
                 total={overview.operations.total}
-                color="var(--mcp-prompt)"
+                color="var(--mcp-prompt, #f59e0b)"
               />
             </div>
-          </div>
+          ) : (
+            <div className={styles.emptyState}>
+              <Activity size={24} />
+              <p>No operations data available</p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Two Column Layout */}
       <div className={styles.columns}>
@@ -168,7 +179,9 @@ export default function MCPOverviewPage() {
                     className={styles.serverItem}
                   >
                     <div className={styles.serverInfo}>
-                      <Hexagon size={16} className={styles.serverIcon} />
+                      <span className={styles.serverIcon}>
+                        <Hexagon size={16} />
+                      </span>
                       <span className={styles.serverName}>{server.server_name}</span>
                       {server.version && (
                         <Badge variant="outline" size="sm">
@@ -186,7 +199,7 @@ export default function MCPOverviewPage() {
               </div>
             ) : (
               <div className={styles.emptyState}>
-                <Hexagon size={24} />
+                <Hexagon size={32} />
                 <p>No MCP servers found</p>
               </div>
             )}
@@ -220,7 +233,9 @@ export default function MCPOverviewPage() {
                     className={styles.toolItem}
                   >
                     <div className={styles.toolInfo}>
-                      <Settings size={16} className={styles.toolIcon} />
+                      <span className={styles.toolIcon}>
+                        <Settings size={16} />
+                      </span>
                       <span className={styles.toolName}>{tool.tool_name}</span>
                     </div>
                     <div className={styles.toolStats}>
@@ -233,7 +248,7 @@ export default function MCPOverviewPage() {
               </div>
             ) : (
               <div className={styles.emptyState}>
-                <Settings size={24} />
+                <Settings size={32} />
                 <p>No tools found</p>
               </div>
             )}
@@ -283,7 +298,7 @@ export default function MCPOverviewPage() {
             </div>
           ) : (
             <div className={styles.emptyState}>
-              <AlertTriangle size={24} />
+              <AlertTriangle size={32} />
               <p>No errors found</p>
             </div>
           )}

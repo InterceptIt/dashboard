@@ -62,7 +62,9 @@ export default function ToolDetailPage() {
       <div className={styles.header}>
         <div className={styles.toolInfo}>
           <div className={styles.toolTitle}>
-            <Settings size={28} className={styles.toolIcon} />
+            <span className={styles.toolIcon}>
+              <Settings size={20} />
+            </span>
             <h1 className={styles.title}>{toolDetail.tool_name}</h1>
           </div>
           <div className={styles.toolMeta}>

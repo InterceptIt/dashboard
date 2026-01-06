@@ -80,7 +80,9 @@ export default function MCPPromptsPage() {
                 <tr key={`${prompt.server_name}-${prompt.prompt_name}`}>
                   <td>
                     <div className={styles.promptCell}>
-                      <MessageSquare size={16} className={styles.promptIcon} />
+                      <span className={styles.promptIcon}>
+                        <MessageSquare size={16} />
+                      </span>
                       <span className={styles.promptName}>{prompt.prompt_name}</span>
                     </div>
                   </td>

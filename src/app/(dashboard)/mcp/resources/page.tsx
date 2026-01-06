@@ -86,7 +86,9 @@ export default function MCPResourcesPage() {
                 <tr key={`${resource.server_name}-${resource.resource_uri}`}>
                   <td>
                     <div className={styles.resourceCell}>
-                      <FileText size={16} className={styles.resourceIcon} />
+                      <span className={styles.resourceIcon}>
+                        <FileText size={16} />
+                      </span>
                       <span className={styles.resourceUri}>
                         {resource.resource_uri}
                       </span>

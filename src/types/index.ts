@@ -48,7 +48,7 @@ export interface UpdateTracePayload {
 }
 
 // === Span Types ===
-export type SpanType = 'llm' | 'tool' | 'retrieval' | 'embedding' | 'reranking' | 'agent' | 'chain' | 'custom';
+export type SpanType = 'llm' | 'tool' | 'retrieval' | 'embedding' | 'reranking' | 'agent' | 'chain' | 'custom' | 'mcp' | 'mcp_tool' | 'mcp_resource' | 'mcp_prompt';
 export type SpanStatus = 'pending' | 'running' | 'success' | 'error';
 
 export interface Span {
@@ -72,6 +72,17 @@ export interface Span {
   output?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
   children?: Span[];
+  // MCP-specific fields
+  mcp_server_name?: string;
+  mcp_server_version?: string;
+  mcp_transport?: string;
+  mcp_tool_name?: string;
+  mcp_resource_uri?: string;
+  mcp_resource_mime_type?: string;
+  mcp_resource_size_bytes?: number;
+  mcp_resource_cache_hit?: boolean;
+  mcp_prompt_name?: string;
+  mcp_error_code?: string;
 }
 
 export interface CreateSpanPayload {

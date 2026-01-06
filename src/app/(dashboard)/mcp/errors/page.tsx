@@ -91,7 +91,9 @@ export default function MCPErrorsPage() {
             <div key={index} className={styles.errorCard}>
               <div className={styles.errorHeader}>
                 <div className={styles.errorTitle}>
-                  <AlertTriangle size={18} className={styles.errorIcon} />
+                  <span className={styles.errorIcon}>
+                    <AlertTriangle size={16} />
+                  </span>
                   <span className={styles.errorCode}>{error.error_code}</span>
                   <Badge variant="error" size="sm">
                     {formatCompact(error.count)} occurrences

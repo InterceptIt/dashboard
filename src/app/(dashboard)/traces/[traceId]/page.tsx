@@ -283,6 +283,10 @@ function SpanTreeNode({
       embedding: 'var(--viz-cat-4)',
       agent: 'var(--viz-cat-5)',
       chain: 'var(--viz-cat-6)',
+      mcp: 'var(--mcp-server, #6366f1)',
+      mcp_tool: 'var(--mcp-tool, #8b5cf6)',
+      mcp_resource: 'var(--mcp-resource, #06b6d4)',
+      mcp_prompt: 'var(--mcp-prompt, #f59e0b)',
     };
     return colors[type] || 'var(--ink-subtle)';
   };
@@ -334,6 +338,8 @@ function SpanTreeNode({
 
 // Span Detail Panel Component
 function SpanDetailPanel({ span }: { span: Span }) {
+  const isMCPSpan = span.type.startsWith('mcp');
+  
   return (
     <div className={styles.detailContent}>
       {/* Header */}
@@ -367,6 +373,81 @@ function SpanDetailPanel({ span }: { span: Span }) {
           </div>
         )}
       </div>
+
+      {/* MCP-Specific Details */}
+      {isMCPSpan && (
+        <div className={styles.mcpSection}>
+          <h5 className={styles.subSectionTitle}>MCP Details</h5>
+          <div className={styles.mcpGrid}>
+            {span.mcp_server_name && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Server</span>
+                <Link 
+                  href={`/mcp/servers/${encodeURIComponent(span.mcp_server_name)}`}
+                  className={styles.mcpLink}
+                >
+                  {span.mcp_server_name}
+                </Link>
+              </div>
+            )}
+            {span.mcp_server_version && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Version</span>
+                <span className={styles.mcpValue}>v{span.mcp_server_version}</span>
+              </div>
+            )}
+            {span.mcp_transport && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Transport</span>
+                <Badge variant="info" size="sm">{span.mcp_transport}</Badge>
+              </div>
+            )}
+            {span.mcp_tool_name && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Tool</span>
+                <Link 
+                  href={`/mcp/tools/${encodeURIComponent(span.mcp_tool_name)}`}
+                  className={styles.mcpLink}
+                >
+                  {span.mcp_tool_name}
+                </Link>
+              </div>
+            )}
+            {span.mcp_resource_uri && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Resource</span>
+                <code className={styles.mcpCode}>{span.mcp_resource_uri}</code>
+              </div>
+            )}
+            {span.mcp_resource_mime_type && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>MIME Type</span>
+                <span className={styles.mcpValue}>{span.mcp_resource_mime_type}</span>
+              </div>
+            )}
+            {span.mcp_resource_cache_hit !== undefined && span.mcp_resource_cache_hit !== null && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Cache Hit</span>
+                <Badge variant={span.mcp_resource_cache_hit ? 'success' : 'warning'} size="sm">
+                  {span.mcp_resource_cache_hit ? 'Yes' : 'No'}
+                </Badge>
+              </div>
+            )}
+            {span.mcp_prompt_name && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Prompt</span>
+                <span className={styles.mcpValue}>{span.mcp_prompt_name}</span>
+              </div>
+            )}
+            {span.mcp_error_code && (
+              <div className={styles.mcpItem}>
+                <span className={styles.mcpLabel}>Error Code</span>
+                <Badge variant="error" size="sm">{span.mcp_error_code}</Badge>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Token Breakdown */}
       {span.total_tokens && (

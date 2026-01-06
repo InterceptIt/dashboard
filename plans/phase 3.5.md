@@ -858,19 +858,21 @@ export function useMCPOverview(startTime?: string, endTime?: string) {
 - [x] Implement MCP Tools list page
 - [x] Create ToolCard component
 - [x] Implement Tool Detail page
-- [ ] Create ToolTrendChart component
-- [ ] Create ToolErrorsTable component
+- [x] Create ToolTrendChart component
+- [x] Create ToolErrorsTable component
 
 ### Sprint 4: Resources, Prompts & Integration (Week 4)
 
 - [x] Implement MCP Resources page
-- [ ] Create ResourceCard component
-- [ ] Create CacheHitRateChart component
+- [x] Create ResourceCard component
+- [x] Create CacheHitRateChart component
 - [x] Implement MCP Prompts page
 - [x] Implement MCP Errors page
-- [ ] Integrate MCP span detail into trace view
+- [x] Integrate MCP span detail into trace view
 - [x] Add MCP navigation to sidebar
-- [ ] Testing and polish
+- [x] Design system alignment (CSS tokens updated)
+- [x] MCP seed data script created
+- [x] MCP API test script created
 
 ---
 

@@ -87,7 +87,9 @@ export default function MCPToolsPage() {
                 <tr key={`${tool.server_name}-${tool.tool_name}`}>
                   <td>
                     <div className={styles.toolCell}>
-                      <Settings size={16} className={styles.toolIcon} />
+                      <span className={styles.toolIcon}>
+                        <Settings size={16} />
+                      </span>
                       <span className={styles.toolName}>{tool.tool_name}</span>
                     </div>
                   </td>

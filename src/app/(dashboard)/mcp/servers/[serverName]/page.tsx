@@ -81,7 +81,9 @@ export default function ServerDetailPage() {
       <div className={styles.header}>
         <div className={styles.serverInfo}>
           <div className={styles.serverTitle}>
-            <Hexagon size={28} className={styles.serverIcon} />
+            <span className={styles.serverIcon}>
+              <Hexagon size={20} />
+            </span>
             <h1 className={styles.title}>{server.server_name}</h1>
           </div>
           <div className={styles.serverMeta}>
@@ -131,164 +133,172 @@ export default function ServerDetailPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="tools" className={styles.tabs}>
-        <TabsList>
-          <TabsTrigger value="tools">
-            <Settings size={14} />
-            Tools ({tools.length})
-          </TabsTrigger>
-          <TabsTrigger value="resources">
-            <FileText size={14} />
-            Resources ({resources.length})
-          </TabsTrigger>
-          <TabsTrigger value="prompts">
-            <MessageSquare size={14} />
-            Prompts ({prompts.length})
-          </TabsTrigger>
-        </TabsList>
+      <div className={styles.tabsCard}>
+        <Tabs defaultValue="tools" className={styles.tabs}>
+          <TabsList>
+            <TabsTrigger value="tools">
+              <Settings size={14} />
+              Tools ({tools.length})
+            </TabsTrigger>
+            <TabsTrigger value="resources">
+              <FileText size={14} />
+              Resources ({resources.length})
+            </TabsTrigger>
+            <TabsTrigger value="prompts">
+              <MessageSquare size={14} />
+              Prompts ({prompts.length})
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="tools" className={styles.tabContent}>
-          {toolsLoading ? (
-            <div className={styles.loading}>Loading tools...</div>
-          ) : tools.length > 0 ? (
-            <div className={styles.itemList}>
-              {tools.map((tool) => (
-                <Link
-                  key={tool.tool_name}
-                  href={`/mcp/tools/${encodeURIComponent(tool.tool_name)}?server=${encodeURIComponent(serverName)}`}
-                  className={styles.itemCard}
-                >
-                  <div className={styles.itemHeader}>
-                    <Settings size={16} className={styles.toolIcon} />
-                    <span className={styles.itemName}>{tool.tool_name}</span>
-                  </div>
-                  <div className={styles.itemStats}>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatCompact(tool.invocation_count)}
+          <TabsContent value="tools" className={styles.tabContent}>
+            {toolsLoading ? (
+              <div className={styles.loading}>Loading tools...</div>
+            ) : tools.length > 0 ? (
+              <div className={styles.itemList}>
+                {tools.map((tool) => (
+                  <Link
+                    key={tool.tool_name}
+                    href={`/mcp/tools/${encodeURIComponent(tool.tool_name)}?server=${encodeURIComponent(serverName)}`}
+                    className={styles.itemCard}
+                  >
+                    <div className={styles.itemHeader}>
+                      <span className={styles.toolIcon}>
+                        <Settings size={16} />
                       </span>
-                      <span className={styles.itemStatLabel}>Calls</span>
+                      <span className={styles.itemName}>{tool.tool_name}</span>
                     </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatPercentage(tool.success_rate * 100)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Success</span>
+                    <div className={styles.itemStats}>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatCompact(tool.invocation_count)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Calls</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatPercentage(tool.success_rate * 100)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Success</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatDuration(tool.avg_latency_ms)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Latency</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatCurrency(tool.total_cost)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Cost</span>
+                      </div>
                     </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatDuration(tool.avg_latency_ms)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Latency</span>
-                    </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatCurrency(tool.total_cost)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Cost</span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className={styles.emptyState}>
-              <Settings size={24} />
-              <p>No tools found for this server</p>
-            </div>
-          )}
-        </TabsContent>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <Settings size={24} />
+                <p>No tools found for this server</p>
+              </div>
+            )}
+          </TabsContent>
 
-        <TabsContent value="resources" className={styles.tabContent}>
-          {resourcesLoading ? (
-            <div className={styles.loading}>Loading resources...</div>
-          ) : resources.length > 0 ? (
-            <div className={styles.itemList}>
-              {resources.map((resource) => (
-                <div key={resource.resource_uri} className={styles.itemCard}>
-                  <div className={styles.itemHeader}>
-                    <FileText size={16} className={styles.resourceIcon} />
-                    <span className={styles.itemName}>{resource.resource_uri}</span>
+          <TabsContent value="resources" className={styles.tabContent}>
+            {resourcesLoading ? (
+              <div className={styles.loading}>Loading resources...</div>
+            ) : resources.length > 0 ? (
+              <div className={styles.itemList}>
+                {resources.map((resource) => (
+                  <div key={resource.resource_uri} className={styles.itemCard}>
+                    <div className={styles.itemHeader}>
+                      <span className={styles.resourceIcon}>
+                        <FileText size={16} />
+                      </span>
+                      <span className={styles.itemName}>{resource.resource_uri}</span>
+                    </div>
+                    <div className={styles.itemStats}>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatCompact(resource.access_count)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Accesses</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatPercentage(resource.cache_hit_rate * 100)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Cache Hit</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatBytes(resource.total_bytes)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Total Size</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatDuration(resource.avg_latency_ms)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Latency</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className={styles.itemStats}>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatCompact(resource.access_count)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Accesses</span>
-                    </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatPercentage(resource.cache_hit_rate * 100)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Cache Hit</span>
-                    </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatBytes(resource.total_bytes)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Total Size</span>
-                    </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatDuration(resource.avg_latency_ms)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Latency</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className={styles.emptyState}>
-              <FileText size={24} />
-              <p>No resources found for this server</p>
-            </div>
-          )}
-        </TabsContent>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <FileText size={24} />
+                <p>No resources found for this server</p>
+              </div>
+            )}
+          </TabsContent>
 
-        <TabsContent value="prompts" className={styles.tabContent}>
-          {promptsLoading ? (
-            <div className={styles.loading}>Loading prompts...</div>
-          ) : prompts.length > 0 ? (
-            <div className={styles.itemList}>
-              {prompts.map((prompt) => (
-                <div key={prompt.prompt_name} className={styles.itemCard}>
-                  <div className={styles.itemHeader}>
-                    <MessageSquare size={16} className={styles.promptIcon} />
-                    <span className={styles.itemName}>{prompt.prompt_name}</span>
+          <TabsContent value="prompts" className={styles.tabContent}>
+            {promptsLoading ? (
+              <div className={styles.loading}>Loading prompts...</div>
+            ) : prompts.length > 0 ? (
+              <div className={styles.itemList}>
+                {prompts.map((prompt) => (
+                  <div key={prompt.prompt_name} className={styles.itemCard}>
+                    <div className={styles.itemHeader}>
+                      <span className={styles.promptIcon}>
+                        <MessageSquare size={16} />
+                      </span>
+                      <span className={styles.itemName}>{prompt.prompt_name}</span>
+                    </div>
+                    <div className={styles.itemStats}>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatCompact(prompt.usage_count)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Uses</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatPercentage(prompt.success_rate * 100)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Success</span>
+                      </div>
+                      <div className={styles.itemStat}>
+                        <span className={styles.itemStatValue}>
+                          {formatDuration(prompt.avg_latency_ms)}
+                        </span>
+                        <span className={styles.itemStatLabel}>Latency</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className={styles.itemStats}>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatCompact(prompt.usage_count)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Uses</span>
-                    </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatPercentage(prompt.success_rate * 100)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Success</span>
-                    </div>
-                    <div className={styles.itemStat}>
-                      <span className={styles.itemStatValue}>
-                        {formatDuration(prompt.avg_latency_ms)}
-                      </span>
-                      <span className={styles.itemStatLabel}>Latency</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className={styles.emptyState}>
-              <MessageSquare size={24} />
-              <p>No prompts found for this server</p>
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <MessageSquare size={24} />
+                <p>No prompts found for this server</p>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }

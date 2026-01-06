@@ -77,7 +77,9 @@ export default function MCPServersPage() {
             >
               <div className={styles.serverHeader}>
                 <div className={styles.serverTitle}>
-                  <Hexagon size={20} className={styles.serverIcon} />
+                  <span className={styles.serverIcon}>
+                    <Hexagon size={18} />
+                  </span>
                   <span className={styles.serverName}>{server.server_name}</span>
                 </div>
                 <ChevronRight size={16} className={styles.chevron} />
