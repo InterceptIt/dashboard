@@ -1,55 +1,41 @@
 'use client';
 
-import React, { useEffect, useRef, useCallback } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { MessageSquare, User, Clock, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
-import { Button, Badge } from '@/components/core';
-import { useInfiniteSessions } from '@/lib/hooks';
+import { Button, Badge, Pagination } from '@/components/core';
+import { useSessions } from '@/lib/hooks';
 import { formatCompact, formatRelativeTime, formatId } from '@/lib/utils';
 import styles from './page.module.css';
 
 export default function SessionsPage() {
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(20);
 
   const {
     data,
     isLoading,
     error,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
     refetch,
     isFetching,
-  } = useInfiniteSessions({ limit: 20 });
+  } = useSessions({
+    limit: pageSize,
+    offset: (currentPage - 1) * pageSize,
+  });
 
-  // Flatten all pages into a single array
-  const sessions = data?.pages.flatMap((page) => page.data) ?? [];
-  const totalCount = data?.pages[0]?.pagination?.total ?? 0;
+  const sessions = data?.data ?? [];
+  const totalCount = data?.pagination?.total ?? 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
 
-  // Intersection Observer for infinite scroll
-  const handleObserver = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [target] = entries;
-      if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
-        fetchNextPage();
-      }
-    },
-    [hasNextPage, isFetchingNextPage, fetchNextPage]
-  );
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  useEffect(() => {
-    const element = loadMoreRef.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(handleObserver, {
-      root: null,
-      rootMargin: '100px',
-      threshold: 0,
-    });
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [handleObserver]);
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
+  };
 
   return (
     <div className={styles.page}>
@@ -64,14 +50,14 @@ export default function SessionsPage() {
         <div className={styles.headerActions}>
           {totalCount > 0 && (
             <span className={styles.resultCount}>
-              Showing {sessions.length} of {totalCount.toLocaleString()} sessions
+              Page {currentPage} of {totalPages} ({totalCount.toLocaleString()} sessions)
             </span>
           )}
           <Button
             variant="secondary"
             icon={<RefreshCw size={14} />}
             onClick={() => refetch()}
-            loading={isFetching && !isFetchingNextPage}
+            loading={isFetching}
           >
             Refresh
           </Button>
@@ -153,15 +139,20 @@ export default function SessionsPage() {
               </Link>
             ))}
             
-            {/* Infinite scroll trigger */}
-            <div ref={loadMoreRef} className={styles.loadTrigger}>
-              {isFetchingNextPage && (
-                <div className={styles.loadingMore}>
-                  <RefreshCw size={16} className="animate-spin" />
-                  <span>Loading more sessions...</span>
-                </div>
-              )}
-            </div>
+            {/* Pagination */}
+            {totalCount > 0 && (
+              <div className={styles.paginationWrapper}>
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={totalCount}
+                  pageSize={pageSize}
+                  pageSizeOptions={[20, 50, 100]}
+                  onPageChange={handlePageChange}
+                  onPageSizeChange={handlePageSizeChange}
+                />
+              </div>
+            )}
           </>
         ) : (
           <div className={styles.emptyState}>
