@@ -1,0 +1,98 @@
+.container {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 16px 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.table {
+  font-size: 13px;
+}
+
+.tableHeader {
+  display: grid;
+  grid-template-columns: 140px 120px 80px 1fr 120px;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--bg-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: 140px 120px 80px 1fr 120px;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-primary);
+  align-items: center;
+}
+
+.tableRow:last-child {
+  border-bottom: none;
+}
+
+.timestamp {
+  color: var(--text-secondary);
+}
+
+.version {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+}
+
+.action svg {
+  color: var(--text-tertiary);
+}
+
+.canaryPercent {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.user svg {
+  color: var(--text-tertiary);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 14px;
+}

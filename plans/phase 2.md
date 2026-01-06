@@ -1347,7 +1347,7 @@ const PLAYGROUND_STREAMING_CONFIG = {
 - [x] Variable syntax highlighting ✅
 - [x] Macro syntax highlighting ✅
 - [x] VariablePanel sidebar ✅
-- [ ] Save with version creation
+- [x] Save with version creation ✅
 
 **Success Criteria:**
 - ✅ Create and edit prompts with syntax highlighting
@@ -1364,8 +1364,8 @@ const PLAYGROUND_STREAMING_CONFIG = {
 - [x] Version history timeline ✅
 - [x] VersionCard with commit messages ✅
 - [x] Deployment badges (production/staging) ✅
-- [ ] Rollback functionality
-- [ ] Version labels
+- [x] Rollback functionality ✅
+- [x] Version labels ✅
 
 #### Week 7-8: Diff Visualization
 
@@ -1374,7 +1374,7 @@ const PLAYGROUND_STREAMING_CONFIG = {
 - [x] Inline diff mode ✅
 - [x] Character-level diff highlighting ✅
 - [x] Diff navigation (previous/next change) ✅
-- [ ] Variable-aware diff (highlight variable changes)
+- [x] Variable-aware diff (highlight variable changes) ✅
 
 **Success Criteria:**
 - ✅ Compare any two versions visually
@@ -1426,12 +1426,12 @@ const PLAYGROUND_STREAMING_CONFIG = {
 **Deliverables:**
 - [x] DeploymentPanel with environment cards ✅
 - [x] CanarySlider for traffic splitting ✅
-- [ ] PromoteButton workflow
-- [ ] RollbackButton with confirmation
-- [ ] DeploymentHistory table
+- [x] PromoteButton workflow ✅
+- [x] RollbackButton with confirmation ✅
+- [x] DeploymentHistory table ✅
 - [x] Few-shot ExampleList with drag reorder ✅
 - [x] ExampleEditor dialog ✅
-- [ ] Keyboard shortcuts
+- [x] Keyboard shortcuts ✅
 
 **Success Criteria:**
 - ✅ Deploy prompts to production with one click
@@ -1448,9 +1448,9 @@ const PLAYGROUND_STREAMING_CONFIG = {
 |-----------|--------|----------|
 | `PromptEditor` | ✅ Done | P0 |
 | `VariableHighlight` | ✅ Done (in PromptEditor) | P0 |
-| `MacroAutocomplete` | Required | P0 |
-| `EditorToolbar` | Required | P1 |
-| `CommitMessageInput` | Required | P1 |
+| `MacroAutocomplete` | ✅ Done | P0 |
+| `EditorToolbar` | ✅ Done | P1 |
+| `CommitMessageInput` | ✅ Done | P1 |
 
 ### 11.2 Version Control Components
 
@@ -1483,8 +1483,9 @@ const PLAYGROUND_STREAMING_CONFIG = {
 | `DeploymentPanel` | ✅ Done | P0 |
 | `EnvironmentBadge` | ✅ Done | P0 |
 | `CanarySlider` | ✅ Done | P1 |
-| `RollbackButton` | Required | P1 |
-| `DeploymentHistory` | Required | P1 |
+| `RollbackButton` | ✅ Done | P1 |
+| `DeploymentHistory` | ✅ Done | P1 |
+| `PromoteButton` | ✅ Done | P1 |
 
 ### 11.5 Example Components
 
@@ -1493,7 +1494,7 @@ const PLAYGROUND_STREAMING_CONFIG = {
 | `ExampleList` | ✅ Done | P1 |
 | `ExampleCard` | ✅ Done | P1 |
 | `ExampleEditor` | ✅ Done | P1 |
-| `ExampleReorder` | Required | P2 |
+| `ExampleReorder` | ✅ Done (in ExampleList) | P2 |
 
 ---
 
