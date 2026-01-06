@@ -172,12 +172,10 @@
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
   background: var(--surface-sunken);
-  cursor: pointer;
-  user-select: none;
 }
 
 .providerHeader:hover {
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--surface-sunken);
 }
 
 .providerInfo {

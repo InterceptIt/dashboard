@@ -232,7 +232,7 @@ export default function PlaygroundPage() {
                 
                 return (
                   <div key={provider} className={styles.providerGroup}>
-                    <div className={styles.providerHeader} onClick={() => selectAllInProvider(models)}>
+                    <div className={styles.providerHeader}>
                       <div className={styles.providerInfo}>
                         <div className={`${styles.providerLogo} ${styles[provider]}`}>
                           {PROVIDER_INITIALS[provider] || provider[0].toUpperCase()}
@@ -242,7 +242,11 @@ export default function PlaygroundPage() {
                           {selectedInProvider}/{models.length}
                         </span>
                       </div>
-                      <button type="button" className={styles.selectAllBtn}>
+                      <button 
+                        type="button" 
+                        className={styles.selectAllBtn}
+                        onClick={() => selectAllInProvider(models)}
+                      >
                         {allSelected ? 'Deselect All' : 'Select All'}
                       </button>
                     </div>
