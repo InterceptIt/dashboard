@@ -146,6 +146,12 @@
   flex-direction: column;
 }
 
+.loading {
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--ink-muted);
+}
+
 /* Budget Item */
 .budgetItem {
   display: flex;

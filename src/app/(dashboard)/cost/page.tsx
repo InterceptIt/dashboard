@@ -9,13 +9,9 @@ import {
   Target,
   ArrowUpRight,
   ArrowDownRight,
-  Minus,
   BarChart3,
-  PieChart as PieChartIcon,
   Activity,
   ChevronRight,
-  Clock,
-  Zap,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -29,13 +25,11 @@ import {
   Pie,
   Cell,
   Legend,
-  BarChart,
-  Bar,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { Select } from '@/components/core';
-import { useCostSummary, useDailyCosts, useModelUsage, useCostBreakdown } from '@/lib/hooks';
-import { formatCurrency, formatCompact, formatDuration } from '@/lib/utils';
+import { useCostSummary, useDailyCosts, useModelUsage } from '@/lib/hooks';
+import { formatCurrency, formatCompact } from '@/lib/utils';
 import styles from './page.module.css';
 
 const timeRangeOptions = [
@@ -87,7 +81,6 @@ export default function CostOverviewPage() {
   const { data: costSummary, isLoading: costLoading } = useCostSummary(dateRange);
   const { data: dailyCosts, isLoading: dailyLoading } = useDailyCosts(dateRange);
   const { data: modelUsage, isLoading: modelsLoading } = useModelUsage(dateRange);
-  const { data: costBreakdown, isLoading: breakdownLoading } = useCostBreakdown('model', dateRange);
 
   // Calculate MTD spend (current month)
   const mtdSpend = useMemo(() => {
@@ -288,8 +281,8 @@ export default function CostOverviewPage() {
         </div>
       </div>
 
-      {/* Main Content Grid */}
-      <div className={styles.mainGrid}>
+      {/* Main Content Grid - Cost Trend + Cost by Model side by side */}
+      <div className={styles.chartsRow}>
         {/* Cost Trend Chart */}
         <div className={styles.chartCard}>
           <div className={styles.chartHeader}>
@@ -300,7 +293,7 @@ export default function CostOverviewPage() {
             {dailyLoading ? (
               <div className={styles.chartLoading}>Loading chart data...</div>
             ) : trendChartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={320}>
+              <ResponsiveContainer width="100%" height={280}>
                 <AreaChart data={trendChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
                     {models.map((model, index) => (
@@ -323,7 +316,7 @@ export default function CostOverviewPage() {
                     tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
                     axisLine={false}
                     tickLine={false}
-                    width={60}
+                    width={50}
                   />
                   <Tooltip
                     content={({ active, payload, label }) => {
@@ -370,165 +363,112 @@ export default function CostOverviewPage() {
           </div>
         </div>
 
-        {/* Side Panel */}
-        <div className={styles.sidePanel}>
-          {/* Top Cost Drivers */}
-          <div className={styles.driversCard}>
-            <div className={styles.cardHeader}>
-              <h3 className={styles.cardTitle}>Top Cost Drivers</h3>
-              <Link href="/cost/by-model" className={styles.cardLink}>
-                View all <ChevronRight size={14} />
-              </Link>
-            </div>
-            <div className={styles.driversList}>
-              {modelsLoading ? (
-                <div className={styles.driversLoading}>Loading...</div>
-              ) : topDrivers.length > 0 ? (
-                topDrivers.map((driver, index) => (
-                  <div key={driver.model} className={styles.driverItem}>
-                    <div className={styles.driverRank}>{index + 1}</div>
-                    <div className={styles.driverInfo}>
-                      <span className={styles.driverName}>{driver.model}</span>
-                      <div className={styles.driverBar}>
-                        <div 
-                          className={styles.driverBarFill} 
-                          style={{ 
-                            width: `${driver.percentage}%`,
-                            backgroundColor: driver.color 
-                          }} 
-                        />
-                      </div>
-                    </div>
-                    <div className={styles.driverStats}>
-                      <span className={styles.driverCost}>{formatCurrency(driver.total_cost)}</span>
-                      <span className={styles.driverPercent}>{driver.percentage.toFixed(1)}%</span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className={styles.driversEmpty}>No data available</div>
-              )}
-            </div>
+        {/* Cost by Model Donut */}
+        <div className={styles.donutCard}>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>Cost by Model</h3>
+            <Link href="/cost/by-model" className={styles.cardLink}>
+              Details <ChevronRight size={14} />
+            </Link>
           </div>
-
-          {/* Cost Breakdown Donut */}
-          <div className={styles.donutCard}>
-            <div className={styles.cardHeader}>
-              <h3 className={styles.cardTitle}>Cost by Model</h3>
-              <Link href="/cost/by-model" className={styles.cardLink}>
-                Details <ChevronRight size={14} />
-              </Link>
-            </div>
-            <div className={styles.donutContent}>
-              {modelsLoading ? (
-                <div className={styles.donutLoading}>Loading...</div>
-              ) : donutData.length > 0 ? (
-                <>
-                  <div className={styles.donutChart}>
-                    <ResponsiveContainer width="100%" height={180}>
-                      <PieChart>
-                        <Pie
-                          data={donutData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={50}
-                          outerRadius={75}
-                          paddingAngle={2}
-                          dataKey="value"
-                        >
-                          {donutData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          content={({ active, payload }) => {
-                            if (!active || !payload?.length) return null;
-                            const data = payload[0].payload;
-                            return (
-                              <div className={styles.tooltip}>
-                                <p className={styles.tooltipLabel}>{data.name}</p>
-                                <p className={styles.tooltipValue}>{formatCurrency(data.value)}</p>
-                                <p className={styles.tooltipPercent}>{data.percentage}%</p>
-                              </div>
-                            );
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className={styles.donutCenter}>
-                      <span className={styles.donutTotal}>
-                        {formatCurrency(costSummary?.total_cost || 0)}
-                      </span>
-                      <span className={styles.donutLabel}>Total</span>
+          <div className={styles.donutContent}>
+            {modelsLoading ? (
+              <div className={styles.donutLoading}>Loading...</div>
+            ) : donutData.length > 0 ? (
+              <>
+                <div className={styles.donutChart}>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <PieChart>
+                      <Pie
+                        data={donutData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={55}
+                        outerRadius={80}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {donutData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (!active || !payload?.length) return null;
+                          const data = payload[0].payload;
+                          return (
+                            <div className={styles.tooltip}>
+                              <p className={styles.tooltipLabel}>{data.name}</p>
+                              <p className={styles.tooltipValue}>{formatCurrency(data.value)}</p>
+                              <p className={styles.tooltipPercent}>{data.percentage}%</p>
+                            </div>
+                          );
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className={styles.donutCenter}>
+                    <span className={styles.donutTotal}>
+                      {formatCurrency(costSummary?.total_cost || 0)}
+                    </span>
+                    <span className={styles.donutLabel}>Total</span>
+                  </div>
+                </div>
+                <div className={styles.donutLegend}>
+                  {donutData.slice(0, 5).map((item) => (
+                    <div key={item.name} className={styles.legendItem}>
+                      <span className={styles.legendDot} style={{ backgroundColor: item.color }} />
+                      <span className={styles.legendName}>{item.name}</span>
+                      <span className={styles.legendPercent}>{item.percentage}%</span>
                     </div>
-                  </div>
-                  <div className={styles.donutLegend}>
-                    {donutData.slice(0, 4).map((item) => (
-                      <div key={item.name} className={styles.legendItem}>
-                        <span className={styles.legendDot} style={{ backgroundColor: item.color }} />
-                        <span className={styles.legendName}>{item.name}</span>
-                        <span className={styles.legendPercent}>{item.percentage}%</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className={styles.donutEmpty}>No data available</div>
-              )}
-            </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className={styles.donutEmpty}>No data available</div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Model Performance Table */}
-      {modelUsage && modelUsage.length > 0 && (
-        <div className={styles.tableSection}>
-          <div className={styles.tableHeader}>
-            <h3 className={styles.tableTitle}>Model Performance</h3>
-            <Link href="/cost/by-model" className={styles.cardLink}>
-              View details <ChevronRight size={14} />
-            </Link>
-          </div>
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Model</th>
-                  <th>Provider</th>
-                  <th>Calls</th>
-                  <th>Tokens</th>
-                  <th>Cost</th>
-                  <th>Avg Latency</th>
-                  <th>Error Rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {modelUsage.slice(0, 6).map((model, index) => (
-                  <tr key={model.model}>
-                    <td className={styles.modelCell}>
-                      <span className={styles.modelDot} style={{ backgroundColor: getModelColor(model.model, index) }} />
-                      {model.model}
-                    </td>
-                    <td>{model.provider}</td>
-                    <td>{formatCompact(model.total_spans || 0)}</td>
-                    <td>{formatCompact(model.total_tokens)}</td>
-                    <td className={styles.costCell}>{formatCurrency(model.total_cost)}</td>
-                    <td>
-                      <span className={styles.latencyCell}>
-                        <Clock size={12} />
-                        {formatDuration(model.avg_latency_ms || 0)}
-                      </span>
-                    </td>
-                    <td className={model.error_rate && model.error_rate > 5 ? styles.errorCell : ''}>
-                      {model.error_rate !== undefined ? `${model.error_rate.toFixed(1)}%` : '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {/* Top Cost Drivers - Full Width Below */}
+      <div className={styles.driversCard}>
+        <div className={styles.cardHeader}>
+          <h3 className={styles.cardTitle}>Top Cost Drivers</h3>
+          <Link href="/cost/by-model" className={styles.cardLink}>
+            View all <ChevronRight size={14} />
+          </Link>
         </div>
-      )}
+        <div className={styles.driversGrid}>
+          {modelsLoading ? (
+            <div className={styles.driversLoading}>Loading...</div>
+          ) : topDrivers.length > 0 ? (
+            topDrivers.map((driver, index) => (
+              <div key={driver.model} className={styles.driverItem}>
+                <div className={styles.driverRank}>{index + 1}</div>
+                <div className={styles.driverInfo}>
+                  <span className={styles.driverName}>{driver.model}</span>
+                  <div className={styles.driverBar}>
+                    <div 
+                      className={styles.driverBarFill} 
+                      style={{ 
+                        width: `${driver.percentage}%`,
+                        backgroundColor: driver.color 
+                      }} 
+                    />
+                  </div>
+                </div>
+                <div className={styles.driverStats}>
+                  <span className={styles.driverCost}>{formatCurrency(driver.total_cost)}</span>
+                  <span className={styles.driverPercent}>{driver.percentage.toFixed(1)}%</span>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className={styles.driversEmpty}>No data available</div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

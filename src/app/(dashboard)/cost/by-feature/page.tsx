@@ -1,0 +1,223 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { 
+  Layers, 
+  DollarSign, 
+  Download,
+  ChevronRight,
+} from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from 'recharts';
+import { format } from 'date-fns';
+import { Select, Button } from '@/components/core';
+import { useQuery } from '@tanstack/react-query';
+import { analyticsApi } from '@/lib/api';
+import { formatCurrency, formatCompact } from '@/lib/utils';
+import styles from '../page.module.css';
+
+const timeRangeOptions = [
+  { value: '7', label: 'Last 7 days' },
+  { value: '14', label: 'Last 14 days' },
+  { value: '30', label: 'Last 30 days' },
+  { value: '90', label: 'Last 90 days' },
+];
+
+function getDateRange(days: number) {
+  const now = new Date();
+  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  return { start_time: start.toISOString(), end_time: now.toISOString() };
+}
+
+const FEATURE_COLORS = ['#0D7377', '#7C3AED', '#DB2777', '#EA580C', '#059669', '#6B7280', '#4285F4', '#D4A574'];
+
+export default function CostByFeaturePage() {
+  const [timeRange, setTimeRange] = useState('30');
+  const days = parseInt(timeRange, 10);
+  const dateRange = useMemo(() => getDateRange(days), [days]);
+
+  const { data: featureCosts, isLoading } = useQuery({
+    queryKey: ['cost-by-feature', dateRange],
+    queryFn: () => analyticsApi.getCostsByTag('feature', dateRange),
+    staleTime: 30_000,
+  });
+
+  const totalCost = useMemo(() => featureCosts?.reduce((sum, f) => sum + f.total_cost, 0) || 0, [featureCosts]);
+
+  const sortedFeatures = useMemo(() => {
+    if (!featureCosts) return [];
+    return [...featureCosts]
+      .sort((a, b) => b.total_cost - a.total_cost)
+      .map((feature, index) => ({
+        ...feature,
+        color: FEATURE_COLORS[index % FEATURE_COLORS.length],
+      }));
+  }, [featureCosts]);
+
+  const exportToCSV = () => {
+    if (!featureCosts || featureCosts.length === 0) return;
+    const headers = ['Feature', 'Total Cost', 'Tokens', 'Requests', 'Percentage'];
+    const rows = featureCosts.map(f => [
+      f.tag_value, f.total_cost.toFixed(2), f.total_tokens.toString(), 
+      f.request_count.toString(), `${f.percentage.toFixed(1)}%`,
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cost-by-feature-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <div className={styles.headerLeft}>
+          <Link href="/cost" className={styles.breadcrumb}>
+            Cost <ChevronRight size={16} />
+          </Link>
+          <h1 className={styles.title}>Cost by Feature</h1>
+          <p className={styles.subtitle}>Track spending across product features</p>
+        </div>
+        <div className={styles.headerRight}>
+          <Select value={timeRange} onValueChange={setTimeRange} options={timeRangeOptions} />
+          <Button variant="outline" onClick={exportToCSV} disabled={!featureCosts || featureCosts.length === 0}>
+            <Download size={16} />
+            Export CSV
+          </Button>
+        </div>
+      </div>
+
+      <div className={styles.summaryCards}>
+        {sortedFeatures.slice(0, 3).map((feature, index) => (
+          <div key={feature.tag_value} className={styles.summaryCard}>
+            <div className={styles.cardIcon} data-variant={index === 0 ? 'primary' : 'info'}>
+              <Layers size={20} />
+            </div>
+            <div className={styles.cardContent}>
+              <span className={styles.cardLabel}>{feature.tag_value}</span>
+              <span className={styles.cardValue}>{formatCurrency(feature.total_cost)}</span>
+              <div className={styles.cardTrend}>
+                <span>{feature.percentage.toFixed(1)}% of total</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        <div className={styles.summaryCard}>
+          <div className={styles.cardIcon} data-variant="success">
+            <DollarSign size={20} />
+          </div>
+          <div className={styles.cardContent}>
+            <span className={styles.cardLabel}>Total Spend</span>
+            <span className={styles.cardValue}>{formatCurrency(totalCost)}</span>
+            <div className={styles.cardTrend}>
+              <span>{sortedFeatures.length} features</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.chartCard}>
+        <div className={styles.chartHeader}>
+          <h3 className={styles.chartTitle}>Cost by Feature</h3>
+          <span className={styles.chartSubtitle}>Spending comparison</span>
+        </div>
+        <div className={styles.chartBody}>
+          {isLoading ? (
+            <div className={styles.chartLoading}>Loading chart data...</div>
+          ) : sortedFeatures.length > 0 ? (
+            <ResponsiveContainer width="100%" height={400}>
+              <BarChart data={sortedFeatures} layout="vertical" margin={{ left: 150, right: 20, top: 10, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" horizontal vertical={false} />
+                <XAxis type="number" tickFormatter={(v) => formatCurrency(v)} tick={{ fontSize: 11, fill: 'var(--ink-muted)' }} axisLine={{ stroke: 'var(--border-subtle)' }} />
+                <YAxis type="category" dataKey="tag_value" tick={{ fontSize: 12, fill: 'var(--ink-primary)' }} axisLine={false} tickLine={false} width={150} />
+                <Tooltip content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const data = payload[0].payload;
+                  return (
+                    <div className={styles.tooltip}>
+                      <p className={styles.tooltipLabel}>{data.tag_value}</p>
+                      <div className={styles.tooltipRow}><span>Cost:</span><span className={styles.tooltipValue}>{formatCurrency(data.total_cost)}</span></div>
+                      <div className={styles.tooltipRow}><span>Tokens:</span><span className={styles.tooltipValue}>{formatCompact(data.total_tokens)}</span></div>
+                      <div className={styles.tooltipRow}><span>Requests:</span><span className={styles.tooltipValue}>{formatCompact(data.request_count)}</span></div>
+                      <div className={styles.tooltipRow}><span>Share:</span><span className={styles.tooltipValue}>{data.percentage.toFixed(1)}%</span></div>
+                    </div>
+                  );
+                }} />
+                <Bar dataKey="total_cost" radius={[0, 4, 4, 0]}>
+                  {sortedFeatures.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className={styles.chartEmpty}>
+              <Layers size={32} />
+              <p>No feature cost data available</p>
+              <p className={styles.chartEmptyHint}>Tag your traces with <code>feature</code> to track costs by feature</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.tableCard}>
+        <div className={styles.cardHeader}>
+          <h3 className={styles.cardTitle}>Detailed Breakdown</h3>
+        </div>
+        <div className={styles.tableWrapper}>
+          {isLoading ? (
+            <div className={styles.tableLoading}>Loading...</div>
+          ) : sortedFeatures.length > 0 ? (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Feature</th>
+                  <th>Total Cost</th>
+                  <th>Tokens</th>
+                  <th>Requests</th>
+                  <th>Percentage</th>
+                  <th>Avg Cost/Request</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedFeatures.map((feature, index) => (
+                  <tr key={feature.tag_value}>
+                    <td className={styles.rankCell}>#{index + 1}</td>
+                    <td className={styles.teamCell}>
+                      <span className={styles.teamDot} style={{ backgroundColor: feature.color }} />
+                      {feature.tag_value}
+                    </td>
+                    <td className={styles.costCell}>{formatCurrency(feature.total_cost)}</td>
+                    <td>{formatCompact(feature.total_tokens)}</td>
+                    <td>{formatCompact(feature.request_count)}</td>
+                    <td className={styles.percentageCell}>
+                      <div className={styles.percentageBar}>
+                        <div className={styles.percentageBarFill} style={{ width: `${feature.percentage}%`, backgroundColor: feature.color }} />
+                      </div>
+                      <span>{feature.percentage.toFixed(1)}%</span>
+                    </td>
+                    <td>{formatCurrency(feature.request_count > 0 ? feature.total_cost / feature.request_count : 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className={styles.tableEmpty}>No data available</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+

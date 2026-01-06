@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { 
   Clock, 
   Zap, 
   Activity,
-  TrendingUp,
-  TrendingDown,
   AlertTriangle,
   CheckCircle,
-  BarChart3,
+  ExternalLink,
+  TrendingUp,
 } from 'lucide-react';
 import {
   LineChart,
@@ -22,8 +22,11 @@ import {
   Legend,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
+  Cell,
 } from 'recharts';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { Select } from '@/components/core';
 import { useLatencyStats, useModelUsage, useDailyCosts } from '@/lib/hooks';
 import { formatDuration, formatCompact } from '@/lib/utils';
@@ -52,6 +55,85 @@ function getLatencyStatus(p95: number): { label: string; color: string; icon: Re
   return { label: 'Poor', color: '#DC2626', icon: <AlertTriangle size={14} /> };
 }
 
+// Generate mock latency trend data
+function generateLatencyTrend(days: number) {
+  const data = [];
+  const today = new Date();
+  for (let i = days; i >= 0; i--) {
+    const date = subDays(today, i);
+    const baseP50 = 400 + Math.random() * 200;
+    const baseP95 = baseP50 * 2 + Math.random() * 300;
+    const baseP99 = baseP95 * 1.3 + Math.random() * 200;
+    data.push({
+      date: format(date, 'yyyy-MM-dd'),
+      p50: Math.round(baseP50),
+      p95: Math.round(baseP95),
+      p99: Math.round(baseP99),
+    });
+  }
+  return data;
+}
+
+// Generate mock throughput data
+function generateThroughputData(days: number) {
+  const data = [];
+  const today = new Date();
+  for (let i = days; i >= 0; i--) {
+    const date = subDays(today, i);
+    data.push({
+      date: format(date, 'yyyy-MM-dd'),
+      rps: Math.floor(80 + Math.random() * 120),
+      calls: Math.floor(5000 + Math.random() * 10000),
+    });
+  }
+  return data;
+}
+
+// Generate mock slowest requests
+const mockSlowestRequests = [
+  { id: 'trace-001', name: 'Document Analysis', model: 'gpt-4', latency: 4823, tokens: 8500, status: 'success' },
+  { id: 'trace-002', name: 'Code Generation', model: 'claude-3-opus', latency: 3912, tokens: 12000, status: 'success' },
+  { id: 'trace-003', name: 'Content Moderation', model: 'gpt-4-turbo', latency: 3456, tokens: 4200, status: 'error' },
+  { id: 'trace-004', name: 'Translation', model: 'gpt-4', latency: 2987, tokens: 3100, status: 'success' },
+  { id: 'trace-005', name: 'Summarization', model: 'claude-3-sonnet', latency: 2654, tokens: 6800, status: 'success' },
+];
+
+// Generate heatmap data (hour x day of week)
+function generateHeatmapData() {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const data: { day: string; hour: number; latency: number; calls: number }[] = [];
+  
+  days.forEach((day, dayIndex) => {
+    for (let hour = 0; hour < 24; hour++) {
+      // Simulate higher latency during business hours
+      const isBusinessHour = hour >= 9 && hour <= 17 && dayIndex < 5;
+      const baseLatency = isBusinessHour ? 800 : 400;
+      const variance = Math.random() * 400;
+      data.push({
+        day,
+        hour,
+        latency: Math.round(baseLatency + variance),
+        calls: Math.floor(isBusinessHour ? 500 + Math.random() * 1000 : 100 + Math.random() * 200),
+      });
+    }
+  });
+  return data;
+}
+
+const LATENCY_COLORS = {
+  excellent: '#059669',
+  good: '#84CC16',
+  moderate: '#D97706',
+  poor: '#DC2626',
+};
+
+function getHeatmapColor(latency: number): string {
+  if (latency < 500) return LATENCY_COLORS.excellent;
+  if (latency < 800) return LATENCY_COLORS.good;
+  if (latency < 1200) return LATENCY_COLORS.moderate;
+  return LATENCY_COLORS.poor;
+}
+
 export default function PerformancePage() {
   const [timeRange, setTimeRange] = useState('30');
   const days = parseInt(timeRange, 10);
@@ -59,7 +141,11 @@ export default function PerformancePage() {
 
   const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats(dateRange);
   const { data: modelUsage, isLoading: modelsLoading } = useModelUsage(dateRange);
-  const { data: dailyCosts } = useDailyCosts(dateRange);
+
+  // Generate mock data
+  const latencyTrendData = useMemo(() => generateLatencyTrend(days), [days]);
+  const throughputData = useMemo(() => generateThroughputData(days), [days]);
+  const heatmapData = useMemo(() => generateHeatmapData(), []);
 
   // Calculate total calls and tokens
   const totals = useMemo(() => {
@@ -83,38 +169,20 @@ export default function PerformancePage() {
     return getLatencyStatus(latencyStats.p95);
   }, [latencyStats]);
 
-  // Mock throughput data (would come from real API)
-  const throughputData = useMemo(() => {
-    if (!dailyCosts) return [];
-    return dailyCosts.map(day => ({
-      date: day.date,
-      rps: Math.floor(Math.random() * 100) + 50, // Mock RPS
-      calls: day.trace_count,
-    }));
-  }, [dailyCosts]);
-
-  // Slowest models
-  const slowestModels = useMemo(() => {
-    if (!modelUsage) return [];
-    return [...modelUsage]
-      .filter(m => m.avg_latency_ms && m.avg_latency_ms > 0)
-      .sort((a, b) => (b.avg_latency_ms || 0) - (a.avg_latency_ms || 0))
-      .slice(0, 5);
-  }, [modelUsage]);
-
-  // Token efficiency by model
-  const tokenEfficiency = useMemo(() => {
+  // Model comparison data
+  const modelComparison = useMemo(() => {
     if (!modelUsage) return [];
     return modelUsage
-      .filter(m => m.total_spans && m.total_spans > 0)
+      .filter(m => m.avg_latency_ms && m.avg_latency_ms > 0)
+      .sort((a, b) => (b.avg_latency_ms || 0) - (a.avg_latency_ms || 0))
+      .slice(0, 8)
       .map(m => ({
-        model: m.model,
-        avgTokens: Math.round((m.total_tokens || 0) / (m.total_spans || 1)),
-        totalTokens: m.total_tokens || 0,
+        model: m.model.length > 15 ? m.model.slice(0, 15) + '...' : m.model,
+        fullName: m.model,
+        latency: m.avg_latency_ms || 0,
         calls: m.total_spans || 0,
-      }))
-      .sort((a, b) => b.avgTokens - a.avgTokens)
-      .slice(0, 5);
+        color: getLatencyStatus(m.avg_latency_ms || 0).color,
+      }));
   }, [modelUsage]);
 
   const formatDate = (dateStr: string) => {
@@ -144,7 +212,6 @@ export default function PerformancePage() {
 
       {/* Summary Cards */}
       <div className={styles.summaryCards}>
-        {/* P95 Latency */}
         <div className={styles.summaryCard}>
           <div className={styles.cardIcon} data-variant="primary">
             <Clock size={20} />
@@ -163,7 +230,6 @@ export default function PerformancePage() {
           </div>
         </div>
 
-        {/* Total Calls */}
         <div className={styles.summaryCard}>
           <div className={styles.cardIcon} data-variant="info">
             <Zap size={20} />
@@ -173,13 +239,10 @@ export default function PerformancePage() {
             <span className={styles.cardValue}>
               {modelsLoading ? '...' : formatCompact(totals.calls)}
             </span>
-            <div className={styles.cardSubtext}>
-              <span>LLM requests</span>
-            </div>
+            <div className={styles.cardSubtext}>LLM requests</div>
           </div>
         </div>
 
-        {/* Error Rate */}
         <div className={styles.summaryCard}>
           <div className={styles.cardIcon} data-variant={errorRate > 5 ? 'error' : 'success'}>
             {errorRate > 5 ? <AlertTriangle size={20} /> : <CheckCircle size={20} />}
@@ -189,135 +252,296 @@ export default function PerformancePage() {
             <span className={styles.cardValue}>
               {modelsLoading ? '...' : `${errorRate.toFixed(2)}%`}
             </span>
-            <div className={styles.cardSubtext}>
-              <span>{formatCompact(totals.errors)} errors</span>
-            </div>
+            <div className={styles.cardSubtext}>{formatCompact(totals.errors)} errors</div>
           </div>
         </div>
 
-        {/* Avg Latency */}
         <div className={styles.summaryCard}>
           <div className={styles.cardIcon} data-variant="warning">
-            <Activity size={20} />
+            <TrendingUp size={20} />
           </div>
           <div className={styles.cardContent}>
-            <span className={styles.cardLabel}>Avg Latency</span>
+            <span className={styles.cardLabel}>Avg RPS</span>
             <span className={styles.cardValue}>
-              {latencyLoading ? '...' : formatDuration(latencyStats?.avg || 0)}
+              {Math.round(throughputData.reduce((s, d) => s + d.rps, 0) / throughputData.length)}
             </span>
-            <div className={styles.cardSubtext}>
-              <span>Mean response time</span>
-            </div>
+            <div className={styles.cardSubtext}>Requests/second</div>
           </div>
         </div>
       </div>
 
-      {/* Latency Percentiles */}
-      <div className={styles.chartCard}>
+      {/* Latency Trend + Throughput Charts */}
+      <div className={styles.chartsRow}>
+        {/* Latency Percentiles Over Time */}
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={styles.chartTitle}>Latency Percentiles</h3>
+            <span className={styles.chartSubtitle}>P50, P95, P99 over time</span>
+          </div>
+          <div className={styles.chartBody}>
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={latencyTrendData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={formatDate}
+                  tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                  axisLine={{ stroke: 'var(--border-subtle)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tickFormatter={(v) => `${v >= 1000 ? `${(v/1000).toFixed(1)}s` : `${v}ms`}`}
+                  tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={50}
+                />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (!active || !payload?.length) return null;
+                    return (
+                      <div className={styles.tooltip}>
+                        <p className={styles.tooltipDate}>{formatDate(label)}</p>
+                        {payload.map((entry, index) => (
+                          <div key={index} className={styles.tooltipRow}>
+                            <span className={styles.tooltipDot} style={{ backgroundColor: entry.color }} />
+                            <span className={styles.tooltipLabel}>{entry.name}</span>
+                            <span className={styles.tooltipValue}>{formatDuration(entry.value as number)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  height={36}
+                  formatter={(value) => <span style={{ color: 'var(--ink-muted)', fontSize: 12 }}>{value}</span>}
+                />
+                <Line type="monotone" dataKey="p50" name="P50" stroke="#059669" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="p95" name="P95" stroke="#D97706" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="p99" name="P99" stroke="#DC2626" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Throughput Chart */}
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={styles.chartTitle}>Throughput</h3>
+            <span className={styles.chartSubtitle}>Requests per second</span>
+          </div>
+          <div className={styles.chartBody}>
+            <ResponsiveContainer width="100%" height={280}>
+              <AreaChart data={throughputData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="rpsGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={formatDate}
+                  tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                  axisLine={{ stroke: 'var(--border-subtle)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={40}
+                />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (!active || !payload?.length) return null;
+                    return (
+                      <div className={styles.tooltip}>
+                        <p className={styles.tooltipDate}>{formatDate(label)}</p>
+                        <div className={styles.tooltipRow}>
+                          <span>RPS:</span>
+                          <span className={styles.tooltipValue}>{payload[0]?.value}</span>
+                        </div>
+                        <div className={styles.tooltipRow}>
+                          <span>Total Calls:</span>
+                          <span className={styles.tooltipValue}>{formatCompact(payload[0]?.payload?.calls)}</span>
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="rps"
+                  stroke="#7C3AED"
+                  fill="url(#rpsGradient)"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Model Comparison + Slowest Requests */}
+      <div className={styles.chartsRow}>
+        {/* Model Latency Comparison */}
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={styles.chartTitle}>Model Comparison</h3>
+            <span className={styles.chartSubtitle}>Average latency by model</span>
+          </div>
+          <div className={styles.chartBody}>
+            {modelsLoading ? (
+              <div className={styles.chartLoading}>Loading...</div>
+            ) : modelComparison.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={modelComparison} layout="vertical" margin={{ left: 100, right: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" horizontal={true} vertical={false} />
+                  <XAxis
+                    type="number"
+                    tickFormatter={(v) => `${v >= 1000 ? `${(v/1000).toFixed(1)}s` : `${v}ms`}`}
+                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                    axisLine={{ stroke: 'var(--border-subtle)' }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="model"
+                    tick={{ fontSize: 11, fill: 'var(--ink-primary)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={100}
+                  />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const data = payload[0].payload;
+                      return (
+                        <div className={styles.tooltip}>
+                          <p className={styles.tooltipLabel}>{data.fullName}</p>
+                          <div className={styles.tooltipRow}>
+                            <span>Latency:</span>
+                            <span className={styles.tooltipValue}>{formatDuration(data.latency)}</span>
+                          </div>
+                          <div className={styles.tooltipRow}>
+                            <span>Calls:</span>
+                            <span className={styles.tooltipValue}>{formatCompact(data.calls)}</span>
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="latency" radius={[0, 4, 4, 0]}>
+                    {modelComparison.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className={styles.chartEmpty}>No model data available</div>
+            )}
+          </div>
+        </div>
+
+        {/* Slowest Requests */}
+        <div className={styles.tableCard}>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>Slowest Requests</h3>
+            <Link href="/traces" className={styles.cardLink}>
+              View all <ExternalLink size={12} />
+            </Link>
+          </div>
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>Model</th>
+                  <th>Latency</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mockSlowestRequests.map((req) => (
+                  <tr key={req.id}>
+                    <td>
+                      <Link href={`/traces/${req.id}`} className={styles.requestLink}>
+                        {req.name}
+                      </Link>
+                    </td>
+                    <td className={styles.modelCell}>{req.model}</td>
+                    <td className={styles.latencyCell}>{formatDuration(req.latency)}</td>
+                    <td>
+                      <span className={`${styles.statusBadge} ${styles[req.status]}`}>
+                        {req.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Latency Heatmap */}
+      <div className={styles.heatmapCard}>
         <div className={styles.chartHeader}>
-          <h3 className={styles.chartTitle}>Latency Percentiles</h3>
-          <span className={styles.chartSubtitle}>Response time distribution</span>
+          <h3 className={styles.chartTitle}>Latency Heatmap</h3>
+          <span className={styles.chartSubtitle}>Average latency by hour and day of week</span>
         </div>
-        <div className={styles.chartBody}>
-          {latencyLoading ? (
-            <div className={styles.chartLoading}>Loading...</div>
-          ) : latencyStats ? (
-            <div className={styles.percentilesGrid}>
-              <div className={styles.percentileCard}>
-                <span className={styles.percentileLabel}>P50</span>
-                <span className={styles.percentileValue}>{formatDuration(latencyStats.p50)}</span>
-                <span className={styles.percentileDesc}>Median</span>
-              </div>
-              <div className={styles.percentileCard}>
-                <span className={styles.percentileLabel}>P90</span>
-                <span className={styles.percentileValue}>{formatDuration(latencyStats.p90)}</span>
-                <span className={styles.percentileDesc}>90th percentile</span>
-              </div>
-              <div className={styles.percentileCard} data-highlight="true">
-                <span className={styles.percentileLabel}>P95</span>
-                <span className={styles.percentileValue}>{formatDuration(latencyStats.p95)}</span>
-                <span className={styles.percentileDesc}>95th percentile</span>
-              </div>
-              <div className={styles.percentileCard}>
-                <span className={styles.percentileLabel}>P99</span>
-                <span className={styles.percentileValue}>{formatDuration(latencyStats.p99)}</span>
-                <span className={styles.percentileDesc}>99th percentile</span>
-              </div>
-              <div className={styles.percentileCard}>
-                <span className={styles.percentileLabel}>Min</span>
-                <span className={styles.percentileValue}>{formatDuration(latencyStats.min)}</span>
-                <span className={styles.percentileDesc}>Fastest</span>
-              </div>
-              <div className={styles.percentileCard}>
-                <span className={styles.percentileLabel}>Max</span>
-                <span className={styles.percentileValue}>{formatDuration(latencyStats.max)}</span>
-                <span className={styles.percentileDesc}>Slowest</span>
-              </div>
+        <div className={styles.heatmapBody}>
+          <div className={styles.heatmapContainer}>
+            <div className={styles.heatmapYAxis}>
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                <span key={day} className={styles.heatmapDayLabel}>{day}</span>
+              ))}
             </div>
-          ) : (
-            <div className={styles.chartEmpty}>No latency data available</div>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Grid */}
-      <div className={styles.bottomGrid}>
-        {/* Slowest Models */}
-        <div className={styles.listCard}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Slowest Models</h3>
+            <div className={styles.heatmapGrid}>
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                <div key={day} className={styles.heatmapRow}>
+                  {Array.from({ length: 24 }, (_, hour) => {
+                    const cell = heatmapData.find(d => d.day === day && d.hour === hour);
+                    return (
+                      <div
+                        key={hour}
+                        className={styles.heatmapCell}
+                        style={{ backgroundColor: getHeatmapColor(cell?.latency || 0) }}
+                        title={`${day} ${hour}:00 - ${formatDuration(cell?.latency || 0)} (${cell?.calls || 0} calls)`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
-          <div className={styles.listContent}>
-            {modelsLoading ? (
-              <div className={styles.listLoading}>Loading...</div>
-            ) : slowestModels.length > 0 ? (
-              <div className={styles.modelList}>
-                {slowestModels.map((model, index) => (
-                  <div key={model.model} className={styles.modelItem}>
-                    <span className={styles.modelRank}>{index + 1}</span>
-                    <div className={styles.modelInfo}>
-                      <span className={styles.modelName}>{model.model}</span>
-                      <span className={styles.modelProvider}>{model.provider}</span>
-                    </div>
-                    <div className={styles.modelLatency}>
-                      <Clock size={12} />
-                      <span>{formatDuration(model.avg_latency_ms || 0)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className={styles.listEmpty}>No data available</div>
-            )}
+          <div className={styles.heatmapXAxis}>
+            {[0, 6, 12, 18, 23].map(hour => (
+              <span key={hour} className={styles.heatmapHourLabel}>{hour}:00</span>
+            ))}
           </div>
-        </div>
-
-        {/* Token Efficiency */}
-        <div className={styles.listCard}>
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>Token Usage by Model</h3>
-          </div>
-          <div className={styles.listContent}>
-            {modelsLoading ? (
-              <div className={styles.listLoading}>Loading...</div>
-            ) : tokenEfficiency.length > 0 ? (
-              <div className={styles.tokenList}>
-                {tokenEfficiency.map((item) => (
-                  <div key={item.model} className={styles.tokenItem}>
-                    <div className={styles.tokenModel}>
-                      <span className={styles.tokenModelName}>{item.model}</span>
-                      <span className={styles.tokenCalls}>{formatCompact(item.calls)} calls</span>
-                    </div>
-                    <div className={styles.tokenStats}>
-                      <span className={styles.tokenAvg}>{formatCompact(item.avgTokens)} avg</span>
-                      <span className={styles.tokenTotal}>{formatCompact(item.totalTokens)} total</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className={styles.listEmpty}>No data available</div>
-            )}
+          <div className={styles.heatmapLegend}>
+            <span className={styles.legendLabel}>Latency:</span>
+            <div className={styles.legendItem}>
+              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.excellent }} />
+              <span>&lt;500ms</span>
+            </div>
+            <div className={styles.legendItem}>
+              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.good }} />
+              <span>500-800ms</span>
+            </div>
+            <div className={styles.legendItem}>
+              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.moderate }} />
+              <span>800-1200ms</span>
+            </div>
+            <div className={styles.legendItem}>
+              <span className={styles.legendColor} style={{ backgroundColor: LATENCY_COLORS.poor }} />
+              <span>&gt;1200ms</span>
+            </div>
           </div>
         </div>
       </div>

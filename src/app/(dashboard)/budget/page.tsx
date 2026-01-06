@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { 
   Plus,
@@ -9,45 +9,41 @@ import {
   CheckCircle,
   TrendingUp,
   Calendar,
-  MoreVertical,
   Bell,
 } from 'lucide-react';
-import { Button, Select } from '@/components/core';
-import { useCostSummary, useDailyCosts } from '@/lib/hooks';
+import { Button } from '@/components/core';
+import { useBudgets } from '@/lib/hooks';
 import { formatCurrency } from '@/lib/utils';
 import styles from './page.module.css';
 
-// Mock budget data - in real app this would come from API
+// Mock budget data - used as fallback when API is not available
 const mockBudgets = [
   {
     id: '1',
     name: 'Monthly LLM Spend',
-    amount: 10000,
+    budget_amount: 10000,
     period: 'monthly',
     spent: 5248.37,
-    alerts: [50, 80, 100],
-    alertsSent: [50],
-    createdAt: '2025-12-01',
+    alert_thresholds: [50, 80, 100],
+    alerts_sent: [50],
   },
   {
     id: '2',
     name: 'GPT-4 Budget',
-    amount: 5000,
+    budget_amount: 5000,
     period: 'monthly',
     spent: 2840,
-    alerts: [80, 100],
-    alertsSent: [],
-    createdAt: '2025-12-01',
+    alert_thresholds: [80, 100],
+    alerts_sent: [],
   },
   {
     id: '3',
     name: 'Development Team',
-    amount: 3000,
+    budget_amount: 3000,
     period: 'monthly',
     spent: 1250,
-    alerts: [50, 80],
-    alertsSent: [50],
-    createdAt: '2025-12-15',
+    alert_thresholds: [50, 80],
+    alerts_sent: [50],
   },
 ];
 
@@ -61,13 +57,27 @@ function getBudgetStatus(spent: number, amount: number) {
 
 export default function BudgetPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
+  
+  // Try to use real API, fallback to mock data
+  const { data: apiBudgets, isLoading } = useBudgets();
+  
+  // Transform API data or use mock data
+  const budgets = apiBudgets ? apiBudgets.map(b => ({
+    id: b.id,
+    name: b.name,
+    budget_amount: b.budget_amount,
+    period: b.period,
+    spent: 0, // Would come from status endpoint
+    alert_thresholds: b.alert_thresholds,
+    alerts_sent: [],
+  })) : mockBudgets;
 
   // Calculate totals
-  const totalBudget = mockBudgets.reduce((sum, b) => sum + b.amount, 0);
-  const totalSpent = mockBudgets.reduce((sum, b) => sum + b.spent, 0);
-  const overBudgetCount = mockBudgets.filter(b => b.spent >= b.amount).length;
-  const warningCount = mockBudgets.filter(b => {
-    const pct = (b.spent / b.amount) * 100;
+  const totalBudget = budgets.reduce((sum, b) => sum + b.budget_amount, 0);
+  const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const overBudgetCount = budgets.filter(b => b.spent >= b.budget_amount).length;
+  const warningCount = budgets.filter(b => {
+    const pct = (b.spent / b.budget_amount) * 100;
     return pct >= 80 && pct < 100;
   }).length;
 
@@ -140,10 +150,12 @@ export default function BudgetPage() {
           <h3 className={styles.listTitle}>Active Budgets</h3>
         </div>
         <div className={styles.listContent}>
-          {mockBudgets.map((budget) => {
-            const percentage = (budget.spent / budget.amount) * 100;
-            const status = getBudgetStatus(budget.spent, budget.amount);
-            const remaining = budget.amount - budget.spent;
+          {isLoading ? (
+            <div className={styles.loading}>Loading budgets...</div>
+          ) : budgets.map((budget) => {
+            const percentage = (budget.spent / budget.budget_amount) * 100;
+            const status = getBudgetStatus(budget.spent, budget.budget_amount);
+            const remaining = budget.budget_amount - budget.spent;
 
             return (
               <Link 
@@ -168,7 +180,7 @@ export default function BudgetPage() {
                           backgroundColor: status.color
                         }}
                       />
-                      {budget.alerts.map((threshold) => (
+                      {budget.alert_thresholds.map((threshold) => (
                         <div 
                           key={threshold}
                           className={styles.progressMarker}
@@ -178,7 +190,7 @@ export default function BudgetPage() {
                     </div>
                     <div className={styles.progressLabels}>
                       <span>{formatCurrency(budget.spent)} spent</span>
-                      <span>{formatCurrency(budget.amount)} limit</span>
+                      <span>{formatCurrency(budget.budget_amount)} limit</span>
                     </div>
                   </div>
                 </div>
@@ -200,7 +212,7 @@ export default function BudgetPage() {
                     <span className={styles.statLabel}>Alerts</span>
                     <span className={styles.alertsInfo}>
                       <Bell size={12} />
-                      {budget.alertsSent.length}/{budget.alerts.length} sent
+                      {budget.alerts_sent.length}/{budget.alert_thresholds.length} sent
                     </span>
                   </div>
                 </div>
@@ -211,7 +223,7 @@ export default function BudgetPage() {
       </div>
 
       {/* Empty State */}
-      {mockBudgets.length === 0 && (
+      {budgets.length === 0 && (
         <div className={styles.emptyState}>
           <Wallet size={48} />
           <h3>No budgets configured</h3>

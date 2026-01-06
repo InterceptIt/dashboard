@@ -260,3 +260,181 @@ export interface DashboardMetrics {
   errorRateChange?: number;
 }
 
+// === Phase 3: Cost & Performance Types ===
+
+// Cost Attribution
+export interface CostByTag {
+  tag_key: string;
+  tag_value: string;
+  total_cost: number;
+  total_tokens: number;
+  request_count: number;
+  percentage: number;
+}
+
+export interface CostForecast {
+  predicted_cost: number;
+  confidence_interval: [number, number];
+  trend: 'up' | 'down' | 'stable';
+  seasonality_detected: boolean;
+  days_ahead: number;
+}
+
+export interface CostAnomaly {
+  timestamp: string;
+  metric: 'cost' | 'latency' | 'throughput';
+  expected_value: number;
+  actual_value: number;
+  deviation_percentage: number;
+  severity: 'low' | 'medium' | 'high';
+}
+
+// Budget Management
+export interface Budget {
+  budget_id: string;
+  project_id: string;
+  name: string;
+  scope_type: 'project' | 'tag' | 'team';
+  scope_value: string;
+  budget_amount: number;
+  period: 'daily' | 'weekly' | 'monthly';
+  alert_thresholds: number[]; // e.g., [0.5, 0.8, 1.0]
+  alert_channels: string[];
+  created_at: string;
+  updated_at?: string;
+  current_spend?: number;
+  remaining?: number;
+  percentage_used?: number;
+}
+
+export interface BudgetAlert {
+  alert_id: string;
+  budget_id: string;
+  threshold: number;
+  current_spend: number;
+  budget_amount: number;
+  triggered_at: string;
+  status: 'pending' | 'sent' | 'acknowledged';
+}
+
+export interface CreateBudgetPayload {
+  name: string;
+  scope_type: 'project' | 'tag' | 'team';
+  scope_value: string;
+  budget_amount: number;
+  period: 'daily' | 'weekly' | 'monthly';
+  alert_thresholds: number[];
+  alert_channels: string[];
+}
+
+// Performance Analytics
+export interface PercentileMetrics {
+  p50: number;
+  p95: number;
+  p99: number;
+  avg: number;
+  min: number;
+  max: number;
+}
+
+export interface ThroughputMetrics {
+  timestamp: string;
+  rps: number;
+  total_requests: number;
+  concurrent_users: number;
+}
+
+export interface TokenEfficiency {
+  prompt_id?: string;
+  model: string;
+  avg_input_tokens: number;
+  avg_output_tokens: number;
+  efficiency_ratio: number; // output / input
+  waste_score: number;
+  request_count: number;
+}
+
+export interface SlowRequest {
+  trace_id: string;
+  name: string;
+  model: string;
+  latency_ms: number;
+  total_tokens: number;
+  cost: number;
+  status: TraceStatus;
+  timestamp: string;
+}
+
+// Cache Analytics
+export type CacheType = 'prompt' | 'embedding' | 'kv' | 'semantic';
+export type CacheEventType = 'hit' | 'miss' | 'eviction' | 'invalidation';
+
+export interface CacheMetrics {
+  cache_type: CacheType;
+  total_requests: number;
+  cache_hits: number;
+  cache_misses: number;
+  hit_rate: number;
+  cost_saved: number;
+  latency_saved_ms: number;
+}
+
+export interface CacheROI {
+  cache_type: CacheType;
+  cost_saved: number;
+  storage_cost: number;
+  roi: number;
+  recommendations?: string[];
+}
+
+export interface CacheEvent {
+  event_id: string;
+  timestamp: string;
+  cache_type: CacheType;
+  event_type: CacheEventType;
+  cache_key: string;
+  cost_saved?: number;
+  latency_saved?: number;
+}
+
+// Rate Limit Monitoring
+export type QuotaType = 'rpm' | 'tpm' | 'daily' | 'monthly';
+
+export interface QuotaUsage {
+  provider: string;
+  model?: string;
+  quota_type: QuotaType;
+  usage: number;
+  limit: number;
+  percentage_used: number;
+  time_to_exhaust_hours?: number;
+}
+
+export interface RateLimitIncident {
+  incident_id: string;
+  provider: string;
+  model: string;
+  timestamp: string;
+  quota_type: QuotaType;
+  retry_count: number;
+  retry_success: boolean;
+  resolved_at?: string;
+}
+
+// Model Pricing
+export interface ModelPricing {
+  model: string;
+  provider: string;
+  input_cost_per_million: number;
+  output_cost_per_million: number;
+  effective_from: string;
+  tier_rules?: TierRule[];
+  batch_discount?: number;
+}
+
+export interface TierRule {
+  min_tokens: number;
+  max_tokens: number | null;
+  discount_percentage: number;
+}
+
