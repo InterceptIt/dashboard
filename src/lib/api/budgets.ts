@@ -57,10 +57,10 @@ export interface UpdateBudgetData {
 
 export const budgetsApi = {
   /**
-   * Get all budgets
+   * Get all budgets with their current status
    */
   async getBudgets() {
-    return apiClient.get<Budget[]>('/budgets');
+    return apiClient.get<BudgetWithStatus[]>('/budgets');
   },
 
   /**

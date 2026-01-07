@@ -60,17 +60,17 @@ export default function BudgetPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   
   // Try to use real API, fallback to mock data
-  const { data: apiBudgets, isLoading } = useBudgets();
+  const { data: apiBudgets, isLoading, error } = useBudgets();
   
   // Transform API data or use mock data
-  const budgets = apiBudgets ? apiBudgets.map(b => ({
+  const budgets = apiBudgets && apiBudgets.length > 0 ? apiBudgets.map(b => ({
     id: b.id,
     name: b.name,
     budget_amount: b.budget_amount,
     period: b.period,
-    spent: 0, // Would come from status endpoint
+    spent: b.status?.current_spend || 0,
     alert_thresholds: b.alert_thresholds,
-    alerts_sent: [],
+    alerts_sent: [], // Would come from alerts endpoint
   })) : mockBudgets;
 
   // Calculate totals
@@ -107,7 +107,7 @@ export default function BudgetPage() {
           <div className={styles.cardContent}>
             <span className={styles.cardLabel}>Total Budget</span>
             <span className={styles.cardValue}>{formatCurrency(totalBudget)}</span>
-            <span className={styles.cardSubtext}>{mockBudgets.length} active budgets</span>
+            <span className={styles.cardSubtext}>{budgets.length} active budget{budgets.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
 
@@ -149,10 +149,26 @@ export default function BudgetPage() {
       <div className={styles.budgetList}>
         <div className={styles.listHeader}>
           <h3 className={styles.listTitle}>Active Budgets</h3>
+          {!isLoading && !error && apiBudgets && apiBudgets.length > 0 && (
+            <span className={styles.listSubtitle}>
+              Showing {apiBudgets.length} of {apiBudgets.length} budgets
+            </span>
+          )}
         </div>
         <div className={styles.listContent}>
           {isLoading ? (
-            <div className={styles.loading}>Loading budgets...</div>
+            <div className={styles.loading}>
+              <div className={styles.loadingSpinner} />
+              <p>Loading budgets...</p>
+            </div>
+          ) : error ? (
+            <div className={styles.error}>
+              <AlertTriangle size={32} />
+              <p>Failed to load budgets</p>
+              <span className={styles.errorMessage}>
+                {error.message || 'Unable to fetch budget data. Please check that the server is running.'}
+              </span>
+            </div>
           ) : budgets.map((budget) => {
             const percentage = (budget.spent / budget.budget_amount) * 100;
             const status = getBudgetStatus(budget.spent, budget.budget_amount);
