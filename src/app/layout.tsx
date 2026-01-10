@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { QueryProvider } from '@/components/providers';
 import { TooltipProvider } from '@/components/core';
+import { ProjectProvider } from '@/contexts/ProjectContext';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -18,7 +19,9 @@ export default function RootLayout({
       <body>
         <QueryProvider>
           <TooltipProvider>
-            {children}
+            <ProjectProvider>
+              {children}
+            </ProjectProvider>
           </TooltipProvider>
         </QueryProvider>
       </body>

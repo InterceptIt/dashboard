@@ -3,6 +3,7 @@
 import React from 'react';
 import { Search, Bell, HelpCircle, Wifi, WifiOff } from 'lucide-react';
 import { Input, Select, Tooltip, Badge } from '@/components/core';
+import { ProjectSelector } from '@/components/projects/ProjectSelector';
 import styles from './Header.module.css';
 
 interface HeaderProps {
@@ -45,6 +46,9 @@ export function Header({ sidebarCollapsed, connectionStatus = 'connected' }: Hea
         />
         <kbd className={styles.searchKbd}>⌘K</kbd>
       </div>
+
+      {/* Project Selector */}
+      <ProjectSelector />
 
       {/* Controls */}
       <div className={styles.controls}>
