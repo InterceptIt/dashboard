@@ -1,5 +1,8 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-export default function RootPage() {
-  redirect('/traces');
+import React from 'react';
+import { ProjectSelectionPage } from '@/components/projects/ProjectSelectionPage';
+
+export default function HomePage() {
+  return <ProjectSelectionPage />;
 }
