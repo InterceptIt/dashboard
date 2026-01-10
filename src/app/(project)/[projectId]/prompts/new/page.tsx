@@ -125,7 +125,7 @@ export default function NewPromptPage() {
                 rows={12}
               />
               <p className={styles.hint}>
-                Use double curly braces like {{'{{'}}variable{{'}}'}} for variables that will be replaced at runtime.
+                Use double curly braces like {'{{'}}variable{'}}'} for variables that will be replaced at runtime.
               </p>
             </div>
           </div>
