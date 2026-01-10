@@ -16,6 +16,7 @@ import {
 import { useProject } from '@/contexts/ProjectContext';
 import { ProjectCreateModal } from './ProjectCreateModal';
 import { Button, Input, Badge } from '@/components/core';
+import { navigateToProject } from '@/lib/utils/navigation';
 import styles from './ProjectSelectionPage.module.css';
 
 export function ProjectSelectionPage() {
@@ -31,8 +32,11 @@ export function ProjectSelectionPage() {
   );
 
   const handleProjectSelect = (projectId: string) => {
+    if (!navigateToProject(router, projectId)) {
+      return;
+    }
+    
     switchProject(projectId);
-    router.push(`/project/${projectId}`);
   };
 
   const formatDate = (dateString: string) => {
@@ -55,15 +59,6 @@ export function ProjectSelectionPage() {
     }).format(cost);
   };
 
-  const getRecentProjects = () => {
-    return projects
-      .filter(p => p.stats?.last_activity)
-      .sort((a, b) => 
-        new Date(b.stats!.last_activity!).getTime() - 
-        new Date(a.stats!.last_activity!).getTime()
-      )
-      .slice(0, 3);
-  };
 
   if (isLoading) {
     return (
@@ -215,32 +210,7 @@ export function ProjectSelectionPage() {
               </div>
             </div>
 
-            {/* Recent Activity */}
-            {getRecentProjects().length > 0 && (
-              <div className={styles.recentSection}>
-                <h2 className={styles.sectionTitle}>Recent Activity</h2>
-                <div className={styles.recentList}>
-                  {getRecentProjects().map((project) => (
-                    <div
-                      key={project.project_id}
-                      className={styles.recentItem}
-                      onClick={() => handleProjectSelect(project.project_id)}
-                    >
-                      <div className={styles.recentIcon}>
-                        <Building2 size={16} />
-                      </div>
-                      <div className={styles.recentContent}>
-                        <span className={styles.recentName}>{project.display_name}</span>
-                        <span className={styles.recentTime}>
-                          {formatDate(project.stats!.last_activity!)}
-                        </span>
-                      </div>
-                      <ArrowRight size={16} className={styles.recentArrow} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+
           </>
         )}
       </div>

@@ -31,6 +31,7 @@ export function useCostSummary(params: AnalyticsParams = {}) {
       }
       return response.data!;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 }
@@ -99,6 +100,7 @@ export function useModelUsage(params: AnalyticsParams = {}) {
       }
       return response.data!;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
     refetchInterval: 60000,
   });
 }
@@ -116,6 +118,7 @@ export function useLatencyStats(params: AnalyticsParams = {}) {
       }
       return response.data!;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
     refetchInterval: 30000,
   });
 }

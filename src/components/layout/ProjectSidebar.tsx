@@ -14,7 +14,7 @@ import {
   Gauge,
   Wallet,
   Hexagon,
-  ArrowLeft,
+  Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/core';
@@ -28,6 +28,11 @@ interface NavItem {
   badge?: string;
 }
 
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
 interface ProjectSidebarProps {
   collapsed?: boolean;
   onToggle?: () => void;
@@ -38,19 +43,46 @@ export function ProjectSidebar({ collapsed = false, onToggle, projectId }: Proje
   const pathname = usePathname();
   const { currentProject } = useProject();
 
-  const projectNavItems: NavItem[] = [
-    { href: `/project/${projectId}`, icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
-    { href: `/project/${projectId}/traces`, icon: <Activity size={20} />, label: 'Traces' },
-    { href: `/project/${projectId}/sessions`, icon: <MessageSquare size={20} />, label: 'Sessions' },
-    { href: `/project/${projectId}/mcp`, icon: <Hexagon size={20} />, label: 'MCP' },
-    { href: `/project/${projectId}/analytics`, icon: <BarChart3 size={20} />, label: 'Analytics' },
-    { href: `/project/${projectId}/cost`, icon: <DollarSign size={20} />, label: 'Cost' },
-    { href: `/project/${projectId}/performance`, icon: <Gauge size={20} />, label: 'Performance' },
-    { href: `/project/${projectId}/budget`, icon: <Wallet size={20} />, label: 'Budget' },
+  const navSections: NavSection[] = [
+    {
+      title: 'Dashboard',
+      items: [
+        { href: `/${projectId}`, icon: <LayoutDashboard size={20} />, label: 'Overview' },
+      ],
+    },
+    {
+      title: 'Observability',
+      items: [
+        { href: `/${projectId}/traces`, icon: <Activity size={20} />, label: 'Traces' },
+        { href: `/${projectId}/sessions`, icon: <MessageSquare size={20} />, label: 'Sessions' },
+        { href: `/${projectId}/mcp`, icon: <Hexagon size={20} />, label: 'MCP' },
+      ],
+    },
+    {
+      title: 'Prompts Management',
+      items: [
+        { href: `/${projectId}/prompts`, icon: <MessageSquare size={20} />, label: 'Prompts' },
+        { href: `/${projectId}/playground`, icon: <Activity size={20} />, label: 'Playground' },
+      ],
+    },
+    {
+      title: 'Analytics',
+      items: [
+        { href: `/${projectId}/analytics`, icon: <BarChart3 size={20} />, label: 'Overall Analytics' },
+        { href: `/${projectId}/cost`, icon: <DollarSign size={20} />, label: 'Cost' },
+        { href: `/${projectId}/performance`, icon: <Gauge size={20} />, label: 'Performance' },
+      ],
+    },
+    {
+      title: 'Budget',
+      items: [
+        { href: `/${projectId}/budget`, icon: <Wallet size={20} />, label: 'Budget Management' },
+      ],
+    },
   ];
 
   const isActive = (href: string) => {
-    if (href === `/project/${projectId}`) {
+    if (href === `/${projectId}`) {
       return pathname === href;
     }
     return pathname.startsWith(href);
@@ -64,16 +96,16 @@ export function ProjectSidebar({ collapsed = false, onToggle, projectId }: Proje
     >
       {/* Logo */}
       <div className={styles.logo}>
-        <Link href="/" className={styles.logoLink}>
+        <div className={styles.logoLink}>
           <span className={styles.logoIcon}>
-            <ArrowLeft size={20} />
+            <Zap size={20} />
           </span>
           {!collapsed && (
             <div className={styles.logoText}>
-              <span className={styles.logoTitle}>Back to Projects</span>
+              <span className={styles.logoTitle}>Intercept</span>
             </div>
           )}
-        </Link>
+        </div>
       </div>
 
       {/* Project Info */}
@@ -90,38 +122,43 @@ export function ProjectSidebar({ collapsed = false, onToggle, projectId }: Proje
 
       {/* Navigation */}
       <nav className={styles.nav}>
-        <div className={styles.navSection}>
-          {projectNavItems.map((item) => {
-            const active = isActive(item.href);
-            const navItem = (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(styles.navItem, {
-                  [styles.active]: active,
-                })}
-              >
-                <span className={styles.navIcon}>{item.icon}</span>
-                {!collapsed && (
-                  <>
-                    <span className={styles.navLabel}>{item.label}</span>
-                    {item.badge && (
-                      <span className={styles.navBadge}>{item.badge}</span>
-                    )}
-                  </>
-                )}
-              </Link>
-            );
+        {navSections.map((section) => (
+          <div key={section.title} className={styles.navSection}>
+            {!collapsed && (
+              <div className={styles.sectionTitle}>{section.title}</div>
+            )}
+            {section.items.map((item) => {
+              const active = isActive(item.href);
+              const navItem = (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(styles.navItem, {
+                    [styles.active]: active,
+                  })}
+                >
+                  <span className={styles.navIcon}>{item.icon}</span>
+                  {!collapsed && (
+                    <>
+                      <span className={styles.navLabel}>{item.label}</span>
+                      {item.badge && (
+                        <span className={styles.navBadge}>{item.badge}</span>
+                      )}
+                    </>
+                  )}
+                </Link>
+              );
 
-            return collapsed ? (
-              <Tooltip key={item.href} content={item.label} side="right">
-                {navItem}
-              </Tooltip>
-            ) : (
-              navItem
-            );
-          })}
-        </div>
+              return collapsed ? (
+                <Tooltip key={item.href} content={item.label} side="right">
+                  {navItem}
+                </Tooltip>
+              ) : (
+                navItem
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Collapse Button */}

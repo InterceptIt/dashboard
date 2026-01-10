@@ -230,6 +230,7 @@ export interface MCPServerPromptsResponse {
 // === Query Parameter Types ===
 
 export interface MCPDateRangeParams {
+  project_id?: string;
   start_time?: string;
   end_time?: string;
 }

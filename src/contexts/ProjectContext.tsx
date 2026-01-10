@@ -1,26 +1,10 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { listProjects, createProject as apiCreateProject, updateProject as apiUpdateProject, deleteProject as apiDeleteProject } from '@/lib/api/projects';
+import type { Project, CreateProjectRequest } from '@/lib/api/projects';
 
-export interface Project {
-  project_id: string;
-  name: string;
-  display_name: string;
-  description: string;
-  owner_id: string;
-  team_members: string[];
-  settings: Record<string, any>;
-  api_keys: string[];
-  status: 'active' | 'inactive' | 'archived';
-  created_at: string;
-  updated_at: string;
-  stats?: {
-    trace_count: number;
-    session_count: number;
-    total_cost: number;
-    last_activity?: string;
-  };
-}
+export { type Project } from '@/lib/api/projects';
 
 interface ProjectContextType {
   // Current project
@@ -36,7 +20,7 @@ interface ProjectContextType {
   setIsLoading: (loading: boolean) => void;
   
   // Project operations
-  createProject: (projectData: Partial<Project>) => Promise<Project>;
+  createProject: (projectData: CreateProjectRequest) => Promise<Project>;
   updateProject: (projectId: string, updates: Partial<Project>) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
   refreshProjects: () => Promise<void>;
@@ -44,12 +28,12 @@ interface ProjectContextType {
   // Utility functions
   switchProject: (projectId: string) => void;
   getProjectById: (projectId: string) => Project | undefined;
+  getProjectByName: (projectName: string) => Project | undefined;
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 const PROJECT_STORAGE_KEY = 'intercept_current_project';
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 interface ProjectProviderProps {
   children: ReactNode;
@@ -68,7 +52,7 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
   // Load current project from localStorage on mount
   useEffect(() => {
     const savedProjectId = localStorage.getItem(PROJECT_STORAGE_KEY);
-    if (savedProjectId && projects.length > 0) {
+    if (savedProjectId && savedProjectId !== 'undefined' && projects.length > 0) {
       const project = projects.find(p => p.project_id === savedProjectId);
       if (project) {
         setCurrentProject(project);
@@ -86,7 +70,7 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
 
   // Save current project to localStorage when it changes
   useEffect(() => {
-    if (currentProject) {
+    if (currentProject && currentProject.project_id && currentProject.project_id !== 'undefined') {
       localStorage.setItem(PROJECT_STORAGE_KEY, currentProject.project_id);
     }
   }, [currentProject]);
@@ -99,19 +83,13 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
   const refreshProjects = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${API_BASE_URL}/api/v1/projects`, {
-        headers: {
-          'X-API-Key': getApiKey(),
-          'Content-Type': 'application/json',
-        },
-      });
+      const response = await listProjects();
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch projects: ${response.statusText}`);
+      if (!response.success) {
+        throw new Error(response.error?.message || 'Failed to fetch projects');
       }
 
-      const data = await response.json();
-      setProjects(data.data || []);
+      setProjects(response.data?.data || []);
     } catch (error) {
       console.error('Failed to fetch projects:', error);
       setProjects([]);
@@ -120,42 +98,24 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
     }
   };
 
-  const createProject = async (projectData: Partial<Project>): Promise<Project> => {
-    const response = await fetch(`${API_BASE_URL}/api/v1/projects`, {
-      method: 'POST',
-      headers: {
-        'X-API-Key': getApiKey(),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(projectData),
-    });
+  const createProject = async (projectData: CreateProjectRequest): Promise<Project> => {
+    const response = await apiCreateProject(projectData);
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to create project');
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to create project');
     }
 
-    const newProject = await response.json();
-    
     // Refresh projects list
     await refreshProjects();
     
-    return newProject;
+    return response.data!;
   };
 
   const updateProject = async (projectId: string, updates: Partial<Project>): Promise<void> => {
-    const response = await fetch(`${API_BASE_URL}/api/v1/projects/${projectId}`, {
-      method: 'PUT',
-      headers: {
-        'X-API-Key': getApiKey(),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(updates),
-    });
+    const response = await apiUpdateProject(projectId, updates);
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to update project');
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to update project');
     }
 
     // Refresh projects list
@@ -171,17 +131,10 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
   };
 
   const deleteProject = async (projectId: string): Promise<void> => {
-    const response = await fetch(`${API_BASE_URL}/api/v1/projects/${projectId}`, {
-      method: 'DELETE',
-      headers: {
-        'X-API-Key': getApiKey(),
-        'Content-Type': 'application/json',
-      },
-    });
+    const response = await apiDeleteProject(projectId);
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to delete project');
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to delete project');
     }
 
     // If deleted project was current, switch to another project
@@ -195,14 +148,28 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
   };
 
   const switchProject = (projectId: string) => {
+    console.log('ProjectContext: switchProject called with:', projectId);
+    
+    if (!projectId || projectId === 'undefined') {
+      console.error('Cannot switch to invalid project ID:', projectId);
+      return;
+    }
+    
     const project = projects.find(p => p.project_id === projectId);
     if (project) {
+      console.log('ProjectContext: Setting current project to:', project.display_name);
       setCurrentProject(project);
+    } else {
+      console.error('Project not found:', projectId);
     }
   };
 
   const getProjectById = (projectId: string): Project | undefined => {
     return projects.find(p => p.project_id === projectId);
+  };
+
+  const getProjectByName = (projectName: string): Project | undefined => {
+    return projects.find(p => p.name === projectName);
   };
 
   const value: ProjectContextType = {
@@ -218,6 +185,7 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
     refreshProjects,
     switchProject,
     getProjectById,
+    getProjectByName,
   };
 
   return (

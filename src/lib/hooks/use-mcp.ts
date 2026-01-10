@@ -48,6 +48,7 @@ export function useMCPOverview(params?: MCPDateRangeParams) {
       }
       return response.data!;
     },
+    enabled: !!params?.project_id, // Only fetch if project_id is provided
     refetchInterval: 30000, // 30 seconds
     staleTime: 15000, // 15 seconds
   });
@@ -66,6 +67,7 @@ export function useMCPServers(params?: MCPDateRangeParams) {
       }
       return response.data!;
     },
+    enabled: !!params?.project_id, // Only fetch if project_id is provided
     refetchInterval: 30000,
     staleTime: 15000,
   });
@@ -84,6 +86,7 @@ export function useMCPTools(params?: MCPToolsParams) {
       }
       return response.data!;
     },
+    enabled: !!params?.project_id, // Only fetch if project_id is provided
     refetchInterval: 30000,
     staleTime: 15000,
   });
@@ -157,6 +160,7 @@ export function useMCPErrors(params?: MCPErrorsParams) {
       }
       return response.data!;
     },
+    enabled: !!params?.project_id, // Only fetch if project_id is provided
     refetchInterval: 30000,
     staleTime: 15000,
   });

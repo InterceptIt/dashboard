@@ -12,6 +12,7 @@ import type {
 } from '@/types';
 
 export interface ListTracesParams extends TraceFilters {
+  project_id?: string;
   limit?: number;
   offset?: number;
   sort_by?: 'start_time' | 'duration_ms' | 'total_cost' | 'total_tokens';
@@ -36,6 +37,7 @@ export const tracesApi = {
     const defaultRange = getDefaultDateRange();
     
     const queryParams: Record<string, string | number | boolean | undefined> = {
+      project_id: params.project_id,
       limit: params.limit ?? 50,
       offset: params.offset ?? 0,
       sort_by: params.sort_by ?? 'start_time',

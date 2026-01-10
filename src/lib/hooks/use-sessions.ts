@@ -33,6 +33,7 @@ export function useSessions(params: ListSessionsParams = {}) {
       }
       return response.data!;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
   });
 }
 
@@ -56,6 +57,7 @@ export function useInfiniteSessions(params: Omit<ListSessionsParams, 'offset'> =
       if (!lastPage.pagination?.has_more) return undefined;
       return allPages.length * limit;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
     refetchInterval: 10000,
   });
 }

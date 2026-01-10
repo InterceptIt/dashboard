@@ -15,7 +15,7 @@ export function ProjectLayout({
   const params = useParams();
   const router = useRouter();
   const projectId = params?.projectId as string;
-  const { currentProject, switchProject, getProjectById, isLoading } = useProject();
+  const { currentProject, switchProject, getProjectById, getProjectByName, isLoading, projects } = useProject();
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   
   // WebSocket connection for real-time updates
@@ -28,23 +28,42 @@ export function ProjectLayout({
 
   // Ensure current project matches URL parameter
   useEffect(() => {
-    if (projectId && !isLoading) {
-      const project = getProjectById(projectId);
-      
-      if (!project) {
-        // Project not found, redirect to project selection
-        router.push('/');
-        return;
-      }
-
-      if (!currentProject || currentProject.project_id !== projectId) {
-        switchProject(projectId);
-      }
+    // Wait for projects to load before doing anything
+    if (!projectId || isLoading || !projects || projects.length === 0) {
+      return;
     }
-  }, [projectId, currentProject, switchProject, getProjectById, isLoading, router]);
+    
+    // First try to find by project ID
+    let project = getProjectById(projectId);
+    
+    // If not found by ID, try to find by name
+    if (!project) {
+      project = getProjectByName(projectId);
+    }
+    
+    if (!project) {
+      // Project not found, redirect to project selection
+      router.push('/');
+      return;
+    }
+
+    if (!currentProject || currentProject.project_id !== project.project_id) {
+      switchProject(project.project_id);
+    }
+  }, [projectId, currentProject, switchProject, getProjectById, getProjectByName, isLoading, router, projects]);
 
   // Show loading state while project is being loaded
-  if (isLoading || !currentProject || currentProject.project_id !== projectId) {
+  if (isLoading || !projects || projects.length === 0) {
+    return (
+      <div className={styles.loading}>
+        <div className={styles.loadingSpinner}></div>
+        <p>Loading projects...</p>
+      </div>
+    );
+  }
+
+  // Show loading state while switching projects
+  if (!currentProject) {
     return (
       <div className={styles.loading}>
         <div className={styles.loadingSpinner}></div>

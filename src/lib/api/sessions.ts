@@ -6,6 +6,7 @@ import { apiClient } from './client';
 import type { Session, Trace, PaginatedResponse } from '@/types';
 
 export interface ListSessionsParams {
+  project_id?: string;
   limit?: number;
   offset?: number;
   user_id?: string;
@@ -38,6 +39,7 @@ export interface SessionMessage {
 
 function toQueryParams(params: ListSessionsParams): Record<string, string | number | undefined> {
   return {
+    project_id: params.project_id,
     limit: params.limit ?? 50,
     offset: params.offset ?? 0,
     user_id: params.user_id,

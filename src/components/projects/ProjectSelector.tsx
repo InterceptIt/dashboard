@@ -1,17 +1,24 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ChevronDown, Plus, Building2, Users, Activity } from 'lucide-react';
 import { useProject } from '@/contexts/ProjectContext';
 import { ProjectCreateModal } from './ProjectCreateModal';
+import { navigateToProject } from '@/lib/utils/navigation';
 import styles from './ProjectSelector.module.css';
 
 export function ProjectSelector() {
+  const router = useRouter();
   const { currentProject, projects, switchProject, isLoading } = useProject();
   const [isOpen, setIsOpen] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const handleProjectSelect = (projectId: string) => {
+    if (!navigateToProject(router, projectId)) {
+      return;
+    }
+    
     switchProject(projectId);
     setIsOpen(false);
   };

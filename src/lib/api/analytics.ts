@@ -24,6 +24,7 @@ import type {
 } from '@/types';
 
 export interface AnalyticsParams {
+  project_id?: string;
   start_time?: string;
   end_time?: string;
   granularity?: 'hour' | 'day' | 'week';
@@ -43,6 +44,7 @@ function getDefaultDateRange() {
 function toQueryParams(params: AnalyticsParams): Record<string, string | undefined> {
   const defaultRange = getDefaultDateRange();
   return {
+    project_id: params.project_id,
     start_time: params.start_time ?? defaultRange.start_time,
     end_time: params.end_time ?? defaultRange.end_time,
     granularity: params.granularity,

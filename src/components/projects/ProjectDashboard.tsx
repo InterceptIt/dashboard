@@ -18,11 +18,20 @@ interface ProjectDashboardProps {
 export function ProjectDashboard({ projectId }: ProjectDashboardProps) {
   const { currentProject } = useProject();
   
-  // TODO: Update these hooks to use projectId parameter
-  const { data: tracesData, isLoading: tracesLoading } = useTraces({ limit: 5 });
-  const { data: costSummary, isLoading: costLoading } = useCostSummary();
-  const { data: modelUsage, isLoading: modelsLoading } = useModelUsage();
-  const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats();
+  // Use project-scoped data hooks
+  const { data: tracesData, isLoading: tracesLoading } = useTraces({ 
+    project_id: projectId,
+    limit: 5 
+  });
+  const { data: costSummary, isLoading: costLoading } = useCostSummary({ 
+    project_id: projectId 
+  });
+  const { data: modelUsage, isLoading: modelsLoading } = useModelUsage({ 
+    project_id: projectId 
+  });
+  const { data: latencyStats, isLoading: latencyLoading } = useLatencyStats({ 
+    project_id: projectId 
+  });
 
   // Calculate error rate from traces
   const errorCount = tracesData?.data?.filter(t => t.status === 'error').length || 0;
@@ -127,7 +136,7 @@ export function ProjectDashboard({ projectId }: ProjectDashboardProps) {
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Recent Traces</h2>
-            <Link href={`/project/${projectId}/traces`}>
+            <Link href={`/${projectId}/traces`}>
               <Button variant="ghost" size="sm">
                 View All
                 <ChevronRight size={16} />
@@ -147,7 +156,7 @@ export function ProjectDashboard({ projectId }: ProjectDashboardProps) {
                   <TraceRow
                     key={trace.trace_id}
                     trace={trace}
-                    href={`/project/${projectId}/traces/${trace.trace_id}`}
+                    href={`/${projectId}/traces/${trace.trace_id}`}
                   />
                 ))}
               </div>
@@ -165,7 +174,7 @@ export function ProjectDashboard({ projectId }: ProjectDashboardProps) {
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Model Usage</h2>
-            <Link href={`/project/${projectId}/analytics`}>
+            <Link href={`/${projectId}/analytics`}>
               <Button variant="ghost" size="sm">
                 View Analytics
                 <ChevronRight size={16} />
@@ -217,7 +226,7 @@ export function ProjectDashboard({ projectId }: ProjectDashboardProps) {
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Performance</h2>
-            <Link href={`/project/${projectId}/performance`}>
+            <Link href={`/${projectId}/performance`}>
               <Button variant="ghost" size="sm">
                 View Details
                 <ChevronRight size={16} />
@@ -274,19 +283,19 @@ export function ProjectDashboard({ projectId }: ProjectDashboardProps) {
           </div>
           <div className={styles.sectionContent}>
             <div className={styles.actionGrid}>
-              <Link href={`/project/${projectId}/traces`} className={styles.actionCard}>
+              <Link href={`/${projectId}/traces`} className={styles.actionCard}>
                 <Activity size={24} />
                 <span>View Traces</span>
               </Link>
-              <Link href={`/project/${projectId}/sessions`} className={styles.actionCard}>
+              <Link href={`/${projectId}/sessions`} className={styles.actionCard}>
                 <Hash size={24} />
                 <span>Manage Sessions</span>
               </Link>
-              <Link href={`/project/${projectId}/analytics`} className={styles.actionCard}>
+              <Link href={`/${projectId}/analytics`} className={styles.actionCard}>
                 <TrendingUp size={24} />
                 <span>Analytics</span>
               </Link>
-              <Link href={`/project/${projectId}/cost`} className={styles.actionCard}>
+              <Link href={`/${projectId}/cost`} className={styles.actionCard}>
                 <Coins size={24} />
                 <span>Cost Analysis</span>
               </Link>

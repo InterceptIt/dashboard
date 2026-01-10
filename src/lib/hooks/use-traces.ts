@@ -14,9 +14,9 @@ export const traceKeys = {
   list: (params: ListTracesParams) => [...traceKeys.lists(), params] as const,
   infinite: (params: Omit<ListTracesParams, 'offset'>) => [...traceKeys.lists(), 'infinite', params] as const,
   details: () => [...traceKeys.all, 'detail'] as const,
-  detail: (id: string) => [...traceKeys.details(), id] as const,
-  stats: (id: string) => [...traceKeys.detail(id), 'stats'] as const,
-  graph: (id: string) => [...traceKeys.detail(id), 'graph'] as const,
+  detail: (id: string, projectId?: string) => [...traceKeys.details(), id, projectId] as const,
+  stats: (id: string, projectId?: string) => [...traceKeys.detail(id, projectId), 'stats'] as const,
+  graph: (id: string, projectId?: string) => [...traceKeys.detail(id, projectId), 'graph'] as const,
 };
 
 /**
@@ -32,6 +32,7 @@ export function useTraces(params: ListTracesParams = {}) {
       }
       return response.data!;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
     refetchInterval: 5000,
   });
 }
@@ -56,6 +57,7 @@ export function useInfiniteTraces(params: Omit<ListTracesParams, 'offset'> = {})
       if (!lastPage.pagination?.has_more) return undefined;
       return allPages.length * limit;
     },
+    enabled: !!params.project_id, // Only fetch if project_id is provided
     refetchInterval: 10000, // Refresh every 10 seconds
   });
 }
@@ -63,9 +65,9 @@ export function useInfiniteTraces(params: Omit<ListTracesParams, 'offset'> = {})
 /**
  * Hook to fetch a single trace with full details
  */
-export function useTrace(traceId: string) {
+export function useTrace(traceId: string, projectId?: string) {
   return useQuery({
-    queryKey: traceKeys.detail(traceId),
+    queryKey: traceKeys.detail(traceId, projectId),
     queryFn: async () => {
       const response = await tracesApi.get(traceId);
       if (!response.success) {
@@ -80,9 +82,9 @@ export function useTrace(traceId: string) {
 /**
  * Hook to fetch trace statistics
  */
-export function useTraceStats(traceId: string) {
+export function useTraceStats(traceId: string, projectId?: string) {
   return useQuery({
-    queryKey: traceKeys.stats(traceId),
+    queryKey: traceKeys.stats(traceId, projectId),
     queryFn: async () => {
       const response = await tracesApi.getStats(traceId);
       if (!response.success) {
