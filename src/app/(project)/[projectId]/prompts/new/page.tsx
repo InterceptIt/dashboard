@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Save, X } from 'lucide-react';
 import Link from 'next/link';
-import { Button, Input, Textarea, Select } from '@/components/core';
+import { Button, Input, Textarea } from '@/components/core';
 import { useCreatePrompt } from '@/lib/hooks';
 import styles from './page.module.css';
 
@@ -16,7 +16,6 @@ export default function NewPromptPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [content, setContent] = useState('');
-  const [category, setCategory] = useState('general');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,30 +37,22 @@ export default function NewPromptPage() {
 
     setIsSubmitting(true);
 
-    try {
-      await createPrompt(
-        {
-          project_id: projectId,
-          name: name.trim(),
-          description: description.trim(),
-          content: content.trim(),
-          category,
-          version: 1,
+    createPrompt(
+      {
+        name: name.trim(),
+        description: description.trim(),
+        content: content.trim(),
+      },
+      {
+        onSuccess: () => {
+          router.push(`/${projectId}/prompts`);
         },
-        {
-          onSuccess: () => {
-            router.push(`/${projectId}/prompts`);
-          },
-          onError: (err: any) => {
-            setError(err.message || 'Failed to create prompt');
-            setIsSubmitting(false);
-          },
-        }
-      );
-    } catch (err: any) {
-      setError(err.message || 'Failed to create prompt');
-      setIsSubmitting(false);
-    }
+        onError: (err: any) => {
+          setError(err.message || 'Failed to create prompt');
+          setIsSubmitting(false);
+        },
+      }
+    );
   };
 
   return (
@@ -117,25 +108,6 @@ export default function NewPromptPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={isSubmitting}
                 rows={3}
-              />
-            </div>
-
-            {/* Category */}
-            <div className={styles.formGroup}>
-              <label htmlFor="category" className={styles.label}>
-                Category
-              </label>
-              <Select
-                value={category}
-                onValueChange={setCategory}
-                options={[
-                  { value: 'general', label: 'General' },
-                  { value: 'customer-support', label: 'Customer Support' },
-                  { value: 'content-generation', label: 'Content Generation' },
-                  { value: 'analysis', label: 'Analysis' },
-                  { value: 'translation', label: 'Translation' },
-                  { value: 'other', label: 'Other' },
-                ]}
               />
             </div>
 
