@@ -178,49 +178,6 @@ export function ProjectSidebar({ collapsed = false, onToggle, projectId }: Proje
         ))}
       </nav>
 
-      {/* API Key Section */}
-      {apiKey && (
-        <div className={styles.apiKeySection}>
-          {!collapsed && (
-            <>
-              <div className={styles.sectionTitle}>
-                <Key size={14} style={{ marginRight: '6px' }} />
-                API Key
-              </div>
-              <div className={styles.apiKeyContainer}>
-                <code className={styles.apiKeyValue}>
-                  {apiKey.length > 20 ? `${apiKey.slice(0, 20)}...` : apiKey}
-                </code>
-                <button
-                  className={styles.copyButton}
-                  onClick={() => copyApiKey(apiKey)}
-                  title="Copy API Key"
-                >
-                  {copiedKey === apiKey ? (
-                    <Check size={14} className={styles.copySuccess} />
-                  ) : (
-                    <Copy size={14} />
-                  )}
-                </button>
-              </div>
-            </>
-          )}
-          {collapsed && (
-            <Tooltip content="Copy API Key" side="right">
-              <button
-                className={styles.apiKeyCollapsed}
-                onClick={() => copyApiKey(apiKey)}
-              >
-                {copiedKey === apiKey ? (
-                  <Check size={18} className={styles.copySuccess} />
-                ) : (
-                  <Key size={18} />
-                )}
-              </button>
-            </Tooltip>
-          )}
-        </div>
-      )}
 
       {/* Collapse Button */}
       <button

@@ -110,8 +110,10 @@ export default function ProjectBudgetPage() {
         </div>
       </div>
 
-      {/* Summary Metrics */}
-      <div className={styles.metricsGrid}>
+      {/* Content Container */}
+      <div className={styles.content}>
+        {/* Summary Metrics */}
+        <div className={styles.metricsGrid}>
         <MetricCard
           title="Total Budget"
           value={formatCurrency(totalBudget)}
@@ -294,6 +296,7 @@ export default function ProjectBudgetPage() {
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Create Budget Modal Placeholder */}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Bell, HelpCircle, Settings } from 'lucide-react';
 import { Tooltip, Badge, Button } from '@/components/core';
 import { ProjectSelector } from '@/components/projects/ProjectSelector';
@@ -17,6 +18,8 @@ export function ProjectHeader({
   connectionStatus = 'connected',
   projectId 
 }: ProjectHeaderProps) {
+  const router = useRouter();
+
   return (
     <header
       className={styles.header}
@@ -67,8 +70,7 @@ export function ProjectHeader({
             variant="ghost"
             size="sm"
             onClick={() => {
-              // TODO: Navigate to settings
-              console.log('Navigate to settings');
+              router.push(`/${projectId}/settings`);
             }}
           >
             <Settings size={18} />

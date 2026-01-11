@@ -14,6 +14,7 @@ export default function NewPromptPage() {
   const projectId = params.projectId as string;
 
   const [name, setName] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [description, setDescription] = useState('');
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,12 +22,41 @@ export default function NewPromptPage() {
 
   const { mutate: createPrompt } = useCreatePrompt();
 
+  // Generate slug from display name
+  const generateSlug = (text: string) => {
+    return text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim();
+  };
+
+  const handleDisplayNameChange = (value: string) => {
+    setDisplayName(value);
+    // Auto-generate slug from display name if name is empty
+    if (!name || name === generateSlug(displayName)) {
+      setName(generateSlug(value));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    if (!displayName.trim()) {
+      setError('Prompt display name is required');
+      return;
+    }
+
     if (!name.trim()) {
-      setError('Prompt name is required');
+      setError('Prompt name (slug) is required');
+      return;
+    }
+
+    // Validate name is a valid slug
+    if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$/.test(name.trim())) {
+      setError('Prompt name must be a valid slug (lowercase letters, numbers, hyphens only)');
       return;
     }
 
@@ -40,7 +70,8 @@ export default function NewPromptPage() {
     createPrompt(
       {
         name: name.trim(),
-        description: description.trim(),
+        display_name: displayName.trim(),
+        description: description.trim() || undefined,
         content: content.trim(),
       },
       {
@@ -81,19 +112,38 @@ export default function NewPromptPage() {
           )}
 
           <div className={styles.formContent}>
-            {/* Name */}
+            {/* Display Name */}
+            <div className={styles.formGroup}>
+              <label htmlFor="displayName" className={styles.label}>
+                Prompt Name <span className={styles.required}>*</span>
+              </label>
+              <Input
+                id="displayName"
+                type="text"
+                placeholder="e.g., Customer Support Response"
+                value={displayName}
+                onChange={(e) => handleDisplayNameChange(e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
+
+            {/* Slug (Name) */}
             <div className={styles.formGroup}>
               <label htmlFor="name" className={styles.label}>
-                Prompt Name <span className={styles.required}>*</span>
+                Prompt Slug <span className={styles.required}>*</span>
               </label>
               <Input
                 id="name"
                 type="text"
-                placeholder="e.g., Customer Support Response"
+                placeholder="e.g., customer-support-response"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={isSubmitting}
+                pattern="[a-z0-9-]+"
               />
+              <p className={styles.hint}>
+                Unique identifier used in API calls (lowercase, hyphens only). Auto-generated from name above.
+              </p>
             </div>
 
             {/* Description */}

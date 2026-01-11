@@ -59,8 +59,10 @@
 }
 
 .sessionCard:hover {
+  background-color: var(--surface-sunken);
   border-color: var(--ink-disabled);
-  box-shadow: var(--elevation-2);
+  box-shadow: var(--elevation-1);
+  transform: translateX(2px);
 }
 
 /* === Session Main === */

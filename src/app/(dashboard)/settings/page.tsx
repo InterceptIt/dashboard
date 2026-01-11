@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Key, Book, Code, Terminal, ExternalLink, Plus, Trash2, Eye, EyeOff, Cpu, AlertCircle, X } from 'lucide-react';
-import { Button, Badge, Input, Modal } from '@/components/core';
+import { Key, Book, Code, Terminal, ExternalLink, Plus, Trash2, Eye, EyeOff, Cpu, AlertCircle, X, Copy, Check } from 'lucide-react';
+import { Button, Badge, Input, Modal, Tooltip } from '@/components/core';
 import { CodeBlock } from '@/components/shared';
 import { useLLMProviders, type ModelConfig } from '@/lib/hooks';
+import { useProject } from '@/contexts/ProjectContext';
 import styles from './page.module.css';
 
 const quickStartPython = `from intercept import Intercept
@@ -46,12 +47,17 @@ interface ApiKeyConfig {
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'api-keys' | 'llm-providers' | 'sdk-guide'>('api-keys');
   const [language, setLanguage] = useState<'python' | 'node'>('python');
+  const { currentProject } = useProject();
   
   // API Keys state
   const [apiKeys, setApiKeys] = useState<ApiKeyConfig[]>([]);
   const [showNewKeyForm, setShowNewKeyForm] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
   const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
+  const [copiedProjectKey, setCopiedProjectKey] = useState(false);
+  
+  // Get project API key
+  const projectApiKey = currentProject?.api_keys?.[0]?.key || currentProject?.api_keys?.[0];
   
   // LLM Providers
   const {
@@ -188,6 +194,47 @@ export default function SettingsPage() {
       {/* API Keys Tab */}
       {activeTab === 'api-keys' && (
         <div className={styles.content}>
+          {/* Project API Key Section */}
+          {projectApiKey && typeof projectApiKey === 'string' && (
+            <div className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>Project API Key</h2>
+              </div>
+              <p className={styles.sectionDescription}>
+                Your project's API key for authenticating SDK requests. This key is automatically generated when you create a project.
+              </p>
+              <div className={styles.keyItem}>
+                <div className={styles.keyInfo}>
+                  <span className={styles.keyName}>Project API Key</span>
+                  <span className={styles.keyDate}>
+                    {currentProject?.name || 'Current Project'}
+                  </span>
+                </div>
+                <div className={styles.keyValue}>
+                  <code>{visibleKeys.has('project') ? projectApiKey : maskKey(projectApiKey)}</code>
+                  <button 
+                    className={styles.iconBtn}
+                    onClick={() => toggleKeyVisibility('project')}
+                  >
+                    {visibleKeys.has('project') ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                  <Tooltip content={copiedProjectKey ? 'Copied!' : 'Copy API Key'}>
+                    <button 
+                      className={styles.iconBtn}
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(projectApiKey);
+                        setCopiedProjectKey(true);
+                        setTimeout(() => setCopiedProjectKey(false), 2000);
+                      }}
+                    >
+                      {copiedProjectKey ? <Check size={16} /> : <Copy size={16} />}
+                    </button>
+                  </Tooltip>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className={styles.section}>
             <div className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>Intercept API Keys</h2>
@@ -201,7 +248,7 @@ export default function SettingsPage() {
               </Button>
             </div>
             <p className={styles.sectionDescription}>
-              Use these API keys to authenticate your SDK requests to the Intercept server.
+              Create additional API keys for different environments or integrations.
             </p>
 
             {showNewKeyForm && (

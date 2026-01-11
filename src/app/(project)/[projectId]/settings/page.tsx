@@ -1,0 +1,587 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { Key, Book, Code, Terminal, ExternalLink, Plus, Trash2, Eye, EyeOff, Cpu, AlertCircle, X, Copy, Check } from 'lucide-react';
+import { Button, Badge, Input, Modal, Tooltip } from '@/components/core';
+import { CodeBlock } from '@/components/shared';
+import { useLLMProviders, type ModelConfig } from '@/lib/hooks';
+import { useProject } from '@/contexts/ProjectContext';
+import styles from './page.module.css';
+
+const quickStartPython = `from intercept import Intercept
+
+# Initialize with your API key
+intercept = Intercept(api_key="YOUR_API_KEY")
+
+# Automatic instrumentation for popular frameworks
+from intercept.integrations import openai, langchain, anthropic
+
+# Or use the trace decorator
+@intercept.trace("my-agent")
+def my_agent_function():
+    # Your LLM logic here
+    pass`;
+
+const quickStartNode = `import { Intercept } from '@intercept/sdk';
+
+// Initialize with your API key
+const intercept = new Intercept({ apiKey: 'YOUR_API_KEY' });
+
+// Automatic instrumentation
+import { withTracing } from '@intercept/sdk/openai';
+const openai = withTracing(new OpenAI());
+
+// Or use the trace wrapper
+const myFunction = intercept.trace('my-agent', async () => {
+  // Your LLM logic here
+});`;
+
+interface ApiKeyConfig {
+  id: string;
+  name: string;
+  key: string;
+  createdAt: string;
+}
+
+export default function ProjectSettingsPage() {
+  const params = useParams();
+  const projectId = params.projectId as string;
+  const [activeTab, setActiveTab] = useState<'api-keys' | 'llm-providers' | 'sdk-guide'>('api-keys');
+  const [language, setLanguage] = useState<'python' | 'node'>('python');
+  const { currentProject } = useProject();
+  
+  // API Keys state
+  const [apiKeys, setApiKeys] = useState<ApiKeyConfig[]>([]);
+  const [showNewKeyForm, setShowNewKeyForm] = useState(false);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
+  const [copiedProjectKey, setCopiedProjectKey] = useState(false);
+  
+  // Get project API key
+  const projectApiKey = currentProject?.api_keys?.[0]?.key || currentProject?.api_keys?.[0];
+  
+  // LLM Providers
+  const {
+    providers,
+    updateProviderApiKey,
+    addModelToProvider,
+    removeModelFromProvider,
+  } = useLLMProviders();
+  
+  const [visibleProviderKeys, setVisibleProviderKeys] = useState<Set<string>>(new Set());
+  const [showAddModel, setShowAddModel] = useState<string | null>(null);
+  const [newModel, setNewModel] = useState<Partial<ModelConfig>>({
+    id: '',
+    displayName: '',
+    inputCostPer1k: 0,
+    outputCostPer1k: 0,
+    maxTokens: 4096,
+  });
+
+  // Load saved API keys from localStorage
+  useEffect(() => {
+    const savedApiKeys = localStorage.getItem('intercept_api_keys');
+    if (savedApiKeys) {
+      try {
+        setApiKeys(JSON.parse(savedApiKeys));
+      } catch (e) {}
+    }
+  }, []);
+
+  // Save API keys
+  const saveApiKeys = (keys: ApiKeyConfig[]) => {
+    setApiKeys(keys);
+    localStorage.setItem('intercept_api_keys', JSON.stringify(keys));
+  };
+
+  const createApiKey = () => {
+    if (!newKeyName.trim()) return;
+    
+    const newKey: ApiKeyConfig = {
+      id: crypto.randomUUID(),
+      name: newKeyName.trim(),
+      key: `int_${crypto.randomUUID().replace(/-/g, '')}_${Date.now().toString(36)}`,
+      createdAt: new Date().toISOString(),
+    };
+    
+    saveApiKeys([...apiKeys, newKey]);
+    setNewKeyName('');
+    setShowNewKeyForm(false);
+  };
+
+  const deleteApiKey = (id: string) => {
+    saveApiKeys(apiKeys.filter(k => k.id !== id));
+  };
+
+  const toggleKeyVisibility = (id: string) => {
+    const newVisible = new Set(visibleKeys);
+    if (newVisible.has(id)) {
+      newVisible.delete(id);
+    } else {
+      newVisible.add(id);
+    }
+    setVisibleKeys(newVisible);
+  };
+
+  const toggleProviderKeyVisibility = (provider: string) => {
+    const newVisible = new Set(visibleProviderKeys);
+    if (newVisible.has(provider)) {
+      newVisible.delete(provider);
+    } else {
+      newVisible.add(provider);
+    }
+    setVisibleProviderKeys(newVisible);
+  };
+
+  const handleAddModel = () => {
+    if (!showAddModel || !newModel.id || !newModel.displayName) return;
+    
+    addModelToProvider(showAddModel, {
+      id: newModel.id,
+      displayName: newModel.displayName,
+      inputCostPer1k: newModel.inputCostPer1k || 0,
+      outputCostPer1k: newModel.outputCostPer1k || 0,
+      maxTokens: newModel.maxTokens || 4096,
+      isCustom: true,
+    });
+    
+    setShowAddModel(null);
+    setNewModel({
+      id: '',
+      displayName: '',
+      inputCostPer1k: 0,
+      outputCostPer1k: 0,
+      maxTokens: 4096,
+    });
+  };
+
+  const maskKey = (key: string) => {
+    if (key.length <= 8) return '••••••••';
+    return key.slice(0, 4) + '••••••••' + key.slice(-4);
+  };
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <h1 className={styles.title}>Settings</h1>
+        <p className={styles.subtitle}>Manage API keys, LLM providers, and view SDK documentation</p>
+      </div>
+
+      {/* Tabs */}
+      <div className={styles.tabs}>
+        <button
+          className={`${styles.tab} ${activeTab === 'api-keys' ? styles.active : ''}`}
+          onClick={() => setActiveTab('api-keys')}
+        >
+          <Key size={16} />
+          <span>API Keys</span>
+        </button>
+        <button
+          className={`${styles.tab} ${activeTab === 'llm-providers' ? styles.active : ''}`}
+          onClick={() => setActiveTab('llm-providers')}
+        >
+          <Cpu size={16} />
+          <span>LLM Providers</span>
+        </button>
+        <button
+          className={`${styles.tab} ${activeTab === 'sdk-guide' ? styles.active : ''}`}
+          onClick={() => setActiveTab('sdk-guide')}
+        >
+          <Book size={16} />
+          <span>SDK Guide</span>
+        </button>
+      </div>
+
+      {/* API Keys Tab */}
+      {activeTab === 'api-keys' && (
+        <div className={styles.content}>
+          {/* Project API Key Section */}
+          {projectApiKey && typeof projectApiKey === 'string' && (
+            <div className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>Project API Key</h2>
+              </div>
+              <p className={styles.sectionDescription}>
+                Your project's API key for authenticating SDK requests. This key is automatically generated when you create a project.
+              </p>
+              <div className={styles.keyItem}>
+                <div className={styles.keyInfo}>
+                  <span className={styles.keyName}>Project API Key</span>
+                  <span className={styles.keyDate}>
+                    {currentProject?.name || 'Current Project'}
+                  </span>
+                </div>
+                <div className={styles.keyValue}>
+                  <code>{visibleKeys.has('project') ? projectApiKey : maskKey(projectApiKey)}</code>
+                  <button 
+                    className={styles.iconBtn}
+                    onClick={() => toggleKeyVisibility('project')}
+                  >
+                    {visibleKeys.has('project') ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                  <Tooltip content={copiedProjectKey ? 'Copied!' : 'Copy API Key'}>
+                    <button 
+                      className={styles.iconBtn}
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(projectApiKey);
+                        setCopiedProjectKey(true);
+                        setTimeout(() => setCopiedProjectKey(false), 2000);
+                      }}
+                    >
+                      {copiedProjectKey ? <Check size={16} /> : <Copy size={16} />}
+                    </button>
+                  </Tooltip>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>Intercept API Keys</h2>
+              <Button 
+                variant="primary" 
+                size="sm" 
+                icon={<Plus size={16} />}
+                onClick={() => setShowNewKeyForm(true)}
+              >
+                Create New Key
+              </Button>
+            </div>
+            <p className={styles.sectionDescription}>
+              Create additional API keys for different environments or integrations.
+            </p>
+
+            {showNewKeyForm && (
+              <div className={styles.newKeyForm}>
+                <Input
+                  placeholder="Key name (e.g., Production, Development)"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                />
+                <div className={styles.newKeyActions}>
+                  <Button variant="ghost" size="sm" onClick={() => setShowNewKeyForm(false)}>
+                    Cancel
+                  </Button>
+                  <Button variant="primary" size="sm" onClick={createApiKey} disabled={!newKeyName.trim()}>
+                    Create
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {apiKeys.length === 0 && !showNewKeyForm ? (
+              <div className={styles.emptyState}>
+                <Key size={48} />
+                <h3>No API keys yet</h3>
+                <p>Create your first API key to start integrating with the Intercept SDK.</p>
+                <Button variant="primary" icon={<Plus size={16} />} onClick={() => setShowNewKeyForm(true)}>
+                  Create API Key
+                </Button>
+              </div>
+            ) : (
+              <div className={styles.keysList}>
+                {apiKeys.map((apiKey) => (
+                  <div key={apiKey.id} className={styles.keyItem}>
+                    <div className={styles.keyInfo}>
+                      <span className={styles.keyName}>{apiKey.name}</span>
+                      <span className={styles.keyDate}>
+                        Created {new Date(apiKey.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className={styles.keyValue}>
+                      <code>{visibleKeys.has(apiKey.id) ? apiKey.key : maskKey(apiKey.key)}</code>
+                      <button 
+                        className={styles.iconBtn}
+                        onClick={() => toggleKeyVisibility(apiKey.id)}
+                      >
+                        {visibleKeys.has(apiKey.id) ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                      <button 
+                        className={styles.iconBtn}
+                        onClick={() => navigator.clipboard.writeText(apiKey.key)}
+                      >
+                        <Code size={16} />
+                      </button>
+                      <button 
+                        className={`${styles.iconBtn} ${styles.danger}`}
+                        onClick={() => deleteApiKey(apiKey.id)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className={styles.infoBox}>
+              <AlertCircle size={16} />
+              <p>
+                <strong>Note:</strong> For the playground to work, you also need to configure LLM provider API keys in the "LLM Providers" tab.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LLM Providers Tab */}
+      {activeTab === 'llm-providers' && (
+        <div className={styles.content}>
+          <div className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>LLM Provider Configuration</h2>
+            </div>
+            <p className={styles.sectionDescription}>
+              Configure API keys for LLM providers to use the Playground feature. Only providers with configured API keys will appear in the Playground.
+            </p>
+
+            <div className={styles.providersList}>
+              {providers.map((provider) => (
+                <div key={provider.provider} className={`${styles.providerCard} ${provider.enabled ? styles.enabled : ''}`}>
+                  <div className={styles.providerHeader}>
+                    <div className={styles.providerInfo}>
+                      <h3 className={styles.providerName}>{provider.displayName}</h3>
+                      <Badge variant={provider.enabled ? 'success' : 'outline'} size="sm">
+                        {provider.enabled ? 'Configured' : 'Not configured'}
+                      </Badge>
+                    </div>
+                  </div>
+                  
+                  <div className={styles.providerKeyInput}>
+                    <Input
+                      type={visibleProviderKeys.has(provider.provider) ? 'text' : 'password'}
+                      placeholder={`Enter ${provider.displayName} API key`}
+                      value={provider.apiKey}
+                      onChange={(e) => updateProviderApiKey(provider.provider, e.target.value)}
+                    />
+                    <button 
+                      className={styles.iconBtn}
+                      onClick={() => toggleProviderKeyVisibility(provider.provider)}
+                    >
+                      {visibleProviderKeys.has(provider.provider) ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+
+                  <div className={styles.providerModels}>
+                    <div className={styles.modelsHeader}>
+                      <span className={styles.modelsLabel}>Models ({provider.models.length})</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Plus size={14} />}
+                        onClick={() => setShowAddModel(provider.provider)}
+                      >
+                        Add Model
+                      </Button>
+                    </div>
+                    <div className={styles.modelTags}>
+                      {provider.models.map((model) => (
+                        <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`}>
+                          <span>{model.displayName}</span>
+                          {model.isCustom && (
+                            <button
+                              className={styles.removeModelBtn}
+                              onClick={() => removeModelFromProvider(provider.provider, model.id)}
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.infoBox}>
+              <AlertCircle size={16} />
+              <p>
+                <strong>Security:</strong> API keys are stored in your browser's localStorage and are never sent to the Intercept server. 
+                They are only used client-side for Playground requests.
+              </p>
+            </div>
+
+            <div className={styles.envVarsSection}>
+              <h3 className={styles.envVarsTitle}>Server-side Configuration</h3>
+              <p className={styles.envVarsDescription}>
+                For production use, configure API keys as environment variables on the server:
+              </p>
+              <CodeBlock
+                content={`# Add to server/.env
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+GOOGLE_AI_API_KEY=...
+MISTRAL_API_KEY=...`}
+                language="text"
+                title="Environment Variables"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SDK Guide Tab */}
+      {activeTab === 'sdk-guide' && (
+        <div className={styles.content}>
+          <div className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>SDK Integration Guide</h2>
+              <Link href="/setup" className={styles.setupLink}>
+                <Button variant="secondary" size="sm" icon={<Terminal size={16} />}>
+                  Setup Wizard
+                </Button>
+              </Link>
+            </div>
+            <p className={styles.sectionDescription}>
+              Get started with the Intercept SDK in your application.
+            </p>
+
+            {/* Language Toggle */}
+            <div className={styles.languageToggle}>
+              <button
+                className={`${styles.languageBtn} ${language === 'python' ? styles.active : ''}`}
+                onClick={() => setLanguage('python')}
+              >
+                Python
+              </button>
+              <button
+                className={`${styles.languageBtn} ${language === 'node' ? styles.active : ''}`}
+                onClick={() => setLanguage('node')}
+              >
+                Node.js
+              </button>
+            </div>
+
+            {/* Quick Start */}
+            <div className={styles.guideSection}>
+              <h3 className={styles.guideSectionTitle}>Quick Start</h3>
+              <CodeBlock
+                content={language === 'python' ? quickStartPython : quickStartNode}
+                language="text"
+                title="Quick Start Code"
+              />
+            </div>
+
+            {/* Features */}
+            <div className={styles.guideSection}>
+              <h3 className={styles.guideSectionTitle}>Features</h3>
+              <div className={styles.featureGrid}>
+                <div className={styles.featureCard}>
+                  <div className={styles.featureIcon}>
+                    <Code size={20} />
+                  </div>
+                  <h4 className={styles.featureTitle}>Automatic Instrumentation</h4>
+                  <p className={styles.featureDescription}>
+                    Works with OpenAI, Anthropic, LangChain, and more out of the box.
+                  </p>
+                </div>
+                <div className={styles.featureCard}>
+                  <div className={styles.featureIcon}>
+                    <Terminal size={20} />
+                  </div>
+                  <h4 className={styles.featureTitle}>Decorator/Wrapper API</h4>
+                  <p className={styles.featureDescription}>
+                    Simple decorators and wrappers for custom tracing needs.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Documentation Links */}
+            <div className={styles.guideSection}>
+              <h3 className={styles.guideSectionTitle}>Documentation</h3>
+              <div className={styles.docLinks}>
+                <a href="#" className={styles.docLink}>
+                  <span>Full API Reference</span>
+                  <ExternalLink size={14} />
+                </a>
+                <a href="#" className={styles.docLink}>
+                  <span>Framework Integrations</span>
+                  <ExternalLink size={14} />
+                </a>
+                <a href="#" className={styles.docLink}>
+                  <span>Examples & Tutorials</span>
+                  <ExternalLink size={14} />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Model Modal */}
+      <Modal
+        open={!!showAddModel}
+        onOpenChange={(open) => !open && setShowAddModel(null)}
+        title={`Add Model to ${providers.find(p => p.provider === showAddModel)?.displayName || ''}`}
+      >
+        <div className={styles.addModelForm}>
+          <div className={styles.formField}>
+            <label>Model ID</label>
+            <Input
+              placeholder="e.g., gpt-4-turbo-preview"
+              value={newModel.id || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, id: e.target.value }))}
+            />
+            <span className={styles.fieldHint}>The exact model identifier used in API calls</span>
+          </div>
+          <div className={styles.formField}>
+            <label>Display Name</label>
+            <Input
+              placeholder="e.g., GPT-4 Turbo Preview"
+              value={newModel.displayName || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, displayName: e.target.value }))}
+            />
+          </div>
+          <div className={styles.formRow}>
+            <div className={styles.formField}>
+              <label>Input Cost (per 1K tokens)</label>
+              <Input
+                type="number"
+                step="0.0001"
+                placeholder="0.01"
+                value={newModel.inputCostPer1k || ''}
+                onChange={(e) => setNewModel(prev => ({ ...prev, inputCostPer1k: parseFloat(e.target.value) || 0 }))}
+              />
+            </div>
+            <div className={styles.formField}>
+              <label>Output Cost (per 1K tokens)</label>
+              <Input
+                type="number"
+                step="0.0001"
+                placeholder="0.03"
+                value={newModel.outputCostPer1k || ''}
+                onChange={(e) => setNewModel(prev => ({ ...prev, outputCostPer1k: parseFloat(e.target.value) || 0 }))}
+              />
+            </div>
+          </div>
+          <div className={styles.formField}>
+            <label>Max Tokens</label>
+            <Input
+              type="number"
+              placeholder="4096"
+              value={newModel.maxTokens || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, maxTokens: parseInt(e.target.value) || 4096 }))}
+            />
+          </div>
+          <div className={styles.formActions}>
+            <Button variant="ghost" onClick={() => setShowAddModel(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleAddModel}
+              disabled={!newModel.id || !newModel.displayName}
+            >
+              Add Model
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

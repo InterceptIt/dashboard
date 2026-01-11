@@ -1,0 +1,539 @@
+.page {
+  max-width: 1000px;
+}
+
+/* === Header === */
+.header {
+  margin-bottom: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-2);
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+/* === Tabs === */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  width: fit-content;
+  margin-bottom: var(--space-6);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--ink-base);
+}
+
+.tab.active {
+  background-color: var(--surface-elevated);
+  color: var(--accent-primary);
+  box-shadow: var(--elevation-1);
+}
+
+/* === Content === */
+.content {
+  background-color: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+/* === Section === */
+.section {
+  /* Container */
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.sectionTitle {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.sectionDescription {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  margin: 0 0 var(--space-6);
+}
+
+.setupLink {
+  text-decoration: none;
+}
+
+/* === New Key Form === */
+.newKeyForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+}
+
+.newKeyActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* === Keys List === */
+.keysList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.keyItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  gap: var(--space-4);
+}
+
+.keyInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.keyName {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-base);
+}
+
+.keyDate {
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+}
+
+.keyValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keyValue code {
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  color: var(--ink-muted);
+  background: var(--surface-elevated);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: none;
+  border: none;
+  color: var(--ink-subtle);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.iconBtn:hover {
+  color: var(--ink-base);
+  background-color: var(--surface-elevated);
+}
+
+.iconBtn.danger:hover {
+  color: var(--accent-error);
+  background-color: rgba(220, 38, 38, 0.1);
+}
+
+/* === Info Box === */
+.infoBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: rgba(30, 58, 95, 0.05);
+  border: 1px solid rgba(30, 58, 95, 0.1);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+}
+
+.infoBox svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.infoBox p {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.infoBox strong {
+  color: var(--ink-base);
+}
+
+/* === Providers List === */
+.providersList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.providerCard {
+  padding: var(--space-5);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.providerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.providerInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.providerName {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.providerKeyInput {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.providerKeyInput > div {
+  flex: 1;
+}
+
+.providerModels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.modelsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modelsLabel {
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.modelTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.modelTag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-elevated);
+  border: var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.modelTag.custom {
+  background: rgba(30, 58, 95, 0.08);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.removeModelBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 2px;
+  opacity: 0.6;
+  transition: opacity var(--transition-fast);
+}
+
+.removeModelBtn:hover {
+  opacity: 1;
+}
+
+.providerCard.enabled {
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: linear-gradient(to bottom, rgba(16, 185, 129, 0.03), var(--surface-sunken));
+}
+
+/* === Env Vars Section === */
+.envVarsSection {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: var(--border-subtle);
+}
+
+.envVarsTitle {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-2);
+}
+
+.envVarsDescription {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  margin: 0 0 var(--space-4);
+}
+
+/* === Language Toggle === */
+.languageToggle {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  width: fit-content;
+  margin-bottom: var(--space-6);
+}
+
+.languageBtn {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.languageBtn:hover {
+  color: var(--ink-base);
+}
+
+.languageBtn.active {
+  background-color: var(--surface-elevated);
+  color: var(--accent-primary);
+  box-shadow: var(--elevation-1);
+}
+
+/* === Guide Section === */
+.guideSection {
+  margin-bottom: var(--space-8);
+}
+
+.guideSectionTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-4);
+}
+
+/* === Features === */
+.featureGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+
+.featureCard {
+  padding: var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.featureIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background-color: rgba(30, 58, 95, 0.08);
+  border-radius: var(--radius-md);
+  color: var(--accent-primary);
+  margin-bottom: var(--space-3);
+}
+
+.featureTitle {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-base);
+  margin: 0 0 var(--space-1);
+}
+
+.featureDescription {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+/* === Doc Links === */
+.docLinks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.docLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  color: var(--ink-base);
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.docLink:hover {
+  background-color: rgba(30, 58, 95, 0.08);
+}
+
+.docLink svg {
+  color: var(--ink-subtle);
+}
+
+/* === Empty State === */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.emptyState svg {
+  color: var(--ink-disabled);
+}
+
+.emptyState h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink-base);
+  margin: 0;
+}
+
+.emptyState p {
+  font-size: var(--text-base);
+  color: var(--ink-muted);
+  max-width: 320px;
+  margin: 0 0 var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .featureGrid {
+    grid-template-columns: 1fr;
+  }
+  
+  .keyItem {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .keyValue {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+
+/* === Add Model Form === */
+.addModelForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.formField label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.fieldHint {
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-subtle);
+}
