@@ -91,10 +91,12 @@ export default function NewPromptPage() {
     <div className={styles.page}>
       {/* Header */}
       <div className={styles.header}>
-        <Link href={`/${projectId}/prompts`} className={styles.backLink}>
-          <ArrowLeft size={16} />
-          Back to Prompts
-        </Link>
+        <div>
+          <Link href={`/${projectId}/prompts`} className={styles.backLink}>
+            <ArrowLeft size={16} />
+            Back to Prompts
+          </Link>
+        </div>
       </div>
 
       {/* Form */}

@@ -177,8 +177,10 @@ export default function ProjectSettingsPage() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Settings</h1>
-        <p className={styles.subtitle}>Manage API keys, LLM providers, and view SDK documentation</p>
+        <div>
+          <h1 className={styles.title}>Settings</h1>
+          <p className={styles.subtitle}>Manage API keys, LLM providers, and view SDK documentation</p>
+        </div>
       </div>
 
       {/* Tabs */}
