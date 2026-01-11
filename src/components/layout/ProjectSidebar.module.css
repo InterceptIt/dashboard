@@ -114,9 +114,10 @@
 }
 
 .navItem:hover {
-  background: var(--surface-hover);
+  background: var(--surface-sunken);
   color: var(--ink-primary);
   transform: translateX(2px);
+  box-shadow: var(--elevation-1);
 }
 
 .navItem.active {
