@@ -94,22 +94,24 @@
   left: 0;
   right: 0;
   background: var(--surface-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  border: 2px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.05);
   z-index: 1000;
   max-height: 400px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: all 0.2s ease;
 }
 
 .dropdownHeader {
-  padding: var(--space-3);
+  padding: var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink-primary);
+  background: var(--surface-subtle);
 }
 
 .projectList {
@@ -127,12 +129,16 @@
   background: none;
   border: none;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease;
   text-align: left;
+  border-left: 3px solid transparent;
 }
 
 .projectItem:hover {
   background: var(--surface-hover);
+  border-left-color: var(--accent-primary);
+  transform: translateX(2px);
+  box-shadow: var(--elevation-1);
 }
 
 .projectItem.active {

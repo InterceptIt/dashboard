@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Button, Input, Textarea } from '@/components/core';
 import { useCreatePrompt } from '@/lib/hooks';
 import styles from './page.module.css';
+import layoutStyles from '@/components/layout/ProjectLayout.module.css';
 
 export default function NewPromptPage() {
   const params = useParams();

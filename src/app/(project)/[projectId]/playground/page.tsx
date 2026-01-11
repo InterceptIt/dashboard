@@ -8,6 +8,7 @@ import { Button, Badge, Input, Select, Textarea } from '@/components/core';
 import { usePrompts, usePrompt, usePlaygroundStream, useLLMProviders } from '@/lib/hooks';
 import type { PlaygroundModelConfig } from '@/types';
 import styles from './page.module.css';
+import layoutStyles from '@/components/layout/ProjectLayout.module.css';
 
 const PROVIDER_INITIALS: Record<string, string> = {
   openai: 'O',
@@ -25,12 +26,13 @@ export default function ProjectPlaygroundPage() {
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [selectedModelIds, setSelectedModelIds] = useState<Set<string>>(new Set());
 
-  const { data: promptsData } = usePrompts({ project_id: projectId, limit: 100 });
-  const { data: selectedPrompt } = usePrompt(selectedPromptId);
+  const { data: promptsData, isLoading: promptsLoading } = usePrompts({ project_id: projectId, limit: 100 });
+  const { data: selectedPrompt, isLoading: promptLoading } = usePrompt(selectedPromptId);
   const { streams, isRunning, runStream, cancel, reset } = usePlaygroundStream();
   const { allConfiguredModels, configuredProviders } = useLLMProviders();
 
   const prompts = promptsData?.data || [];
+  const isLoading = promptsLoading || promptLoading;
 
   useEffect(() => {
     if (allConfiguredModels.length > 0 && selectedModelIds.size === 0) {
@@ -98,6 +100,17 @@ export default function ProjectPlaygroundPage() {
   }));
 
   const hasConfiguredProviders = configuredProviders.length > 0;
+
+  if (isLoading) {
+    return (
+      <div className={styles.page}>
+        <div className={layoutStyles.loading}>
+          <div className={layoutStyles.loadingSpinner}></div>
+          <p>Loading playground...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

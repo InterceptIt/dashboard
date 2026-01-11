@@ -9,6 +9,7 @@ import { CodeBlock } from '@/components/shared';
 import { useLLMProviders, type ModelConfig } from '@/lib/hooks';
 import { useProject } from '@/contexts/ProjectContext';
 import styles from './page.module.css';
+import layoutStyles from '@/components/layout/ProjectLayout.module.css';
 
 const quickStartPython = `from intercept import Intercept
 
@@ -50,7 +51,7 @@ export default function ProjectSettingsPage() {
   const projectId = params.projectId as string;
   const [activeTab, setActiveTab] = useState<'api-keys' | 'llm-providers' | 'sdk-guide'>('api-keys');
   const [language, setLanguage] = useState<'python' | 'node'>('python');
-  const { currentProject } = useProject();
+  const { currentProject, isLoading: projectLoading } = useProject();
   
   // API Keys state
   const [apiKeys, setApiKeys] = useState<ApiKeyConfig[]>([]);
@@ -161,6 +162,17 @@ export default function ProjectSettingsPage() {
     if (key.length <= 8) return '••••••••';
     return key.slice(0, 4) + '••••••••' + key.slice(-4);
   };
+
+  if (projectLoading) {
+    return (
+      <div className={styles.page}>
+        <div className={layoutStyles.loading}>
+          <div className={layoutStyles.loadingSpinner}></div>
+          <p>Loading settings...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

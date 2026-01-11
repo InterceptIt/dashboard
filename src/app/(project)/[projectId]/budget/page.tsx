@@ -19,6 +19,7 @@ import { MetricCard } from '@/components/data-display';
 import { useProject } from '@/contexts/ProjectContext';
 import { formatCurrency, formatPercentage } from '@/lib/utils';
 import styles from './page.module.css';
+import layoutStyles from '@/components/layout/ProjectLayout.module.css';
 
 // Mock budget data - in real app this would come from API
 const mockBudgets = [
@@ -57,7 +58,7 @@ const periodOptions = [
 export default function ProjectBudgetPage() {
   const params = useParams();
   const projectId = params.projectId as string;
-  const { currentProject } = useProject();
+  const { currentProject, isLoading: projectLoading } = useProject();
   
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [budgets] = useState(mockBudgets);
@@ -82,6 +83,17 @@ export default function ProjectBudgetPage() {
       default: return 'var(--status-success)';
     }
   };
+
+  if (projectLoading) {
+    return (
+      <div className={styles.page}>
+        <div className={layoutStyles.loading}>
+          <div className={layoutStyles.loadingSpinner}></div>
+          <p>Loading budget...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
