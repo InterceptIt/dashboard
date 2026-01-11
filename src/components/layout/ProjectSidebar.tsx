@@ -15,6 +15,9 @@ import {
   Wallet,
   Hexagon,
   Zap,
+  Key,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/core';
@@ -42,6 +45,20 @@ interface ProjectSidebarProps {
 export function ProjectSidebar({ collapsed = false, onToggle, projectId }: ProjectSidebarProps) {
   const pathname = usePathname();
   const { currentProject } = useProject();
+  const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
+
+  // Get the first API key from the project
+  const apiKey = currentProject?.api_keys?.[0]?.key || currentProject?.api_keys?.[0] || null;
+
+  const copyApiKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
 
   const navSections: NavSection[] = [
     {
@@ -160,6 +177,50 @@ export function ProjectSidebar({ collapsed = false, onToggle, projectId }: Proje
           </div>
         ))}
       </nav>
+
+      {/* API Key Section */}
+      {apiKey && (
+        <div className={styles.apiKeySection}>
+          {!collapsed && (
+            <>
+              <div className={styles.sectionTitle}>
+                <Key size={14} style={{ marginRight: '6px' }} />
+                API Key
+              </div>
+              <div className={styles.apiKeyContainer}>
+                <code className={styles.apiKeyValue}>
+                  {apiKey.length > 20 ? `${apiKey.slice(0, 20)}...` : apiKey}
+                </code>
+                <button
+                  className={styles.copyButton}
+                  onClick={() => copyApiKey(apiKey)}
+                  title="Copy API Key"
+                >
+                  {copiedKey === apiKey ? (
+                    <Check size={14} className={styles.copySuccess} />
+                  ) : (
+                    <Copy size={14} />
+                  )}
+                </button>
+              </div>
+            </>
+          )}
+          {collapsed && (
+            <Tooltip content="Copy API Key" side="right">
+              <button
+                className={styles.apiKeyCollapsed}
+                onClick={() => copyApiKey(apiKey)}
+              >
+                {copiedKey === apiKey ? (
+                  <Check size={18} className={styles.copySuccess} />
+                ) : (
+                  <Key size={18} />
+                )}
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      )}
 
       {/* Collapse Button */}
       <button

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { listProjects, createProject as apiCreateProject, updateProject as apiUpdateProject, deleteProject as apiDeleteProject } from '@/lib/api/projects';
+import { setCurrentProjectApiKey } from '@/lib/api/client';
 import type { Project, CreateProjectRequest } from '@/lib/api/projects';
 
 export { type Project } from '@/lib/api/projects';
@@ -68,10 +69,17 @@ export function ProjectProvider({ children }: ProjectProviderProps) {
     }
   }, [projects]);
 
-  // Save current project to localStorage when it changes
+  // Save current project to localStorage and update API key when it changes
   useEffect(() => {
     if (currentProject && currentProject.project_id && currentProject.project_id !== 'undefined') {
       localStorage.setItem(PROJECT_STORAGE_KEY, currentProject.project_id);
+      
+      // Set the API key for the current project
+      const projectApiKey = currentProject.api_keys?.[0]?.key || currentProject.api_keys?.[0];
+      if (projectApiKey && typeof projectApiKey === 'string') {
+        setCurrentProjectApiKey(projectApiKey);
+        console.log('ProjectContext: Updated API key for project:', currentProject.display_name);
+      }
     }
   }, [currentProject]);
 
