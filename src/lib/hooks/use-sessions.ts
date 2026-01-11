@@ -76,6 +76,9 @@ export function useSession(sessionId: string) {
       return response.data!;
     },
     enabled: !!sessionId,
+    refetchOnMount: true, // Always refetch when component mounts (navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    staleTime: 0, // Always consider data stale to ensure fresh fetch on navigation
   });
 }
 
@@ -93,6 +96,9 @@ export function useSessionMessages(sessionId: string) {
       return response.data!;
     },
     enabled: !!sessionId,
+    refetchOnMount: true, // Always refetch when component mounts (navigation)
+    refetchOnWindowFocus: false,
+    staleTime: 0, // Always consider data stale to ensure fresh fetch on navigation
   });
 }
 

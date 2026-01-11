@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { useParams, useRouter, usePathname } from 'next/navigation';
 import { ProjectSidebar, ProjectHeader, CommandPalette, useCommandPalette } from '@/components/layout';
 import { useProject } from '@/contexts/ProjectContext';
 import { useWebSocket } from '@/lib/hooks';
@@ -14,9 +14,11 @@ export function ProjectLayout({
 }) {
   const params = useParams();
   const router = useRouter();
+  const pathname = usePathname();
   const projectId = params?.projectId as string;
   const { currentProject, switchProject, getProjectById, getProjectByName, isLoading, projects } = useProject();
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
   
   // WebSocket connection for real-time updates
   const { status: wsStatus } = useWebSocket({
@@ -25,6 +27,17 @@ export function ProjectLayout({
 
   // Command palette
   const { open: commandPaletteOpen, setOpen: setCommandPaletteOpen } = useCommandPalette();
+
+  // Track navigation state - only show loader for a brief moment during route changes
+  useEffect(() => {
+    setIsNavigating(true);
+    // Hide loader quickly - pages will show their own loaders if data is loading
+    const timer = setTimeout(() => {
+      setIsNavigating(false);
+    }, 50);
+    
+    return () => clearTimeout(timer);
+  }, [pathname]);
 
   // Ensure current project matches URL parameter
   useEffect(() => {
@@ -90,7 +103,16 @@ export function ProjectLayout({
           marginLeft: sidebarCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
         }}
       >
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content}>
+          {isNavigating ? (
+            <div className={styles.loading}>
+              <div className={styles.loadingSpinner}></div>
+              <p>Loading...</p>
+            </div>
+          ) : (
+            children
+          )}
+        </div>
       </main>
 
       <CommandPalette
