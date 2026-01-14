@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { MessageSquare, User, Clock, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
 import { Button, Badge, Pagination } from '@/components/core';
 import { useSessions } from '@/lib/hooks';
+import { useProject } from '@/contexts/ProjectContext';
 import { formatCompact, formatRelativeTime, formatId } from '@/lib/utils';
 import styles from './page.module.css';
 
 export default function SessionsPage() {
+  const { currentProject } = useProject();
   const [currentPage, setCurrentPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(20);
 
@@ -19,6 +21,7 @@ export default function SessionsPage() {
     refetch,
     isFetching,
   } = useSessions({
+    project_id: currentProject?.project_id,
     limit: pageSize,
     offset: (currentPage - 1) * pageSize,
   });

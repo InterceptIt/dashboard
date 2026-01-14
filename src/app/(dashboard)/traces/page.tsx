@@ -5,10 +5,12 @@ import { Search, RefreshCw } from 'lucide-react';
 import { Input, Button, Badge, Pagination } from '@/components/core';
 import { TraceList, TraceFilters } from '@/components/trace';
 import { useTraces } from '@/lib/hooks';
+import { useProject } from '@/contexts/ProjectContext';
 import type { TraceStatus } from '@/types';
 import styles from './page.module.css';
 
 export default function TracesPage() {
+  const { currentProject } = useProject();
   const [search, setSearch] = React.useState('');
   const [selectedStatuses, setSelectedStatuses] = React.useState<TraceStatus[]>([]);
   const [selectedModels, setSelectedModels] = React.useState<string[]>([]);
@@ -23,6 +25,7 @@ export default function TracesPage() {
     refetch,
     isFetching,
   } = useTraces({
+    project_id: currentProject?.project_id,
     limit: pageSize,
     offset: (currentPage - 1) * pageSize,
     status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
