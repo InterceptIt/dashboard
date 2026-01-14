@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { Key, Book, Code, Terminal, ExternalLink, Plus, Trash2, Eye, EyeOff, Cpu, AlertCircle, X, Copy, Check } from 'lucide-react';
 import { Button, Badge, Input, Modal, Tooltip } from '@/components/core';
 import { CodeBlock } from '@/components/shared';
-import { useLLMProviders, type ModelConfig } from '@/lib/hooks';
+import { useLLMProviders, type ModelConfig, type LLMProviderConfig } from '@/lib/hooks';
 import { useProject } from '@/contexts/ProjectContext';
+import { useQueryClient } from '@tanstack/react-query';
+import { llmProvidersApi } from '@/lib/api/llm-providers';
 import styles from './page.module.css';
 import layoutStyles from '@/components/layout/ProjectLayout.module.css';
 
@@ -46,6 +48,160 @@ interface ApiKeyConfig {
   createdAt: string;
 }
 
+// Separate component for model base URL input to avoid hooks in map
+function ModelBaseUrlInput({ provider, modelId, currentValue }: { provider: string; modelId: string; currentValue: string }) {
+  const [value, setValue] = useState(currentValue || '');
+  const queryClient = useQueryClient();
+
+  // Update local state when prop changes
+  useEffect(() => {
+    setValue(currentValue || '');
+  }, [currentValue]);
+
+  const handleBlur = () => {
+    const url = value.trim();
+    if (url !== (currentValue || '')) {
+      // Validate URL format if provided (empty string is allowed to clear)
+      if (url && url !== '') {
+        try {
+          new URL(url); // Validate URL format
+        } catch (e) {
+          alert('Please enter a valid URL (e.g., http://localhost:3002 or https://api.example.com)');
+          setValue(currentValue || '');
+          return;
+        }
+      }
+      
+      // Send empty string if cleared, undefined if empty, or the URL if provided
+      const baseUrlValue = url === '' ? '' : (url || undefined);
+      llmProvidersApi.updateModel(provider, modelId, {
+        baseUrl: baseUrlValue,
+      }).then(() => {
+        queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+      }).catch((error) => {
+        console.error('Failed to update model base URL:', error);
+        alert(`Failed to save base URL: ${error.message || 'Unknown error'}`);
+        // Revert on error
+        setValue(currentValue || '');
+        queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+      });
+    }
+  };
+
+  return (
+    <Input
+      type="text"
+      placeholder="Base URL (optional, e.g., http://localhost:3002)"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={handleBlur}
+      style={{ 
+        fontSize: '11px', 
+        padding: '6px 10px',
+        height: '28px',
+        flex: 1,
+        fontFamily: 'monospace'
+      }}
+    />
+  );
+}
+
+// Separate component for provider API key input
+function ProviderApiKeyInput({ provider, currentValue, onUpdate, isVisible }: { 
+  provider: string; 
+  currentValue: string; 
+  onUpdate: (value: string) => void;
+  isVisible: boolean;
+}) {
+  const [value, setValue] = useState(currentValue || '');
+
+  // Update local state when prop changes
+  useEffect(() => {
+    setValue(currentValue || '');
+  }, [currentValue]);
+
+  const handleBlur = () => {
+    if (value !== (currentValue || '')) {
+      onUpdate(value);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleBlur();
+    }
+  };
+
+  return (
+    <Input
+      type={isVisible ? 'text' : 'password'}
+      placeholder={`Enter ${provider} API key`}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
+// Separate component for provider base URL input
+function ProviderBaseUrlInput({ providerId, currentValue }: { providerId: string; currentValue: string }) {
+  const [value, setValue] = useState(currentValue || '');
+  const queryClient = useQueryClient();
+
+  // Update local state when prop changes
+  useEffect(() => {
+    setValue(currentValue || '');
+  }, [currentValue]);
+
+  const handleBlur = () => {
+    const url = value.trim();
+    if (url !== (currentValue || '')) {
+      // Validate URL format if provided (empty string is allowed to clear)
+      if (url && url !== '') {
+        try {
+          new URL(url); // Validate URL format
+        } catch (e) {
+          alert('Please enter a valid URL (e.g., http://localhost:3002 or https://api.example.com)');
+          setValue(currentValue || '');
+          return;
+        }
+      }
+      
+      // Send empty string if cleared, undefined if empty, or the URL if provided
+      const baseUrlValue = url === '' ? '' : (url || undefined);
+      llmProvidersApi.updateProvider(providerId, {
+        baseUrl: baseUrlValue,
+      }).then(() => {
+        queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+      }).catch((error) => {
+        console.error('Failed to update provider base URL:', error);
+        alert(`Failed to save base URL: ${error.message || 'Unknown error'}`);
+        // Revert on error
+        setValue(currentValue || '');
+        queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+      });
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleBlur();
+    }
+  };
+
+  return (
+    <Input
+      type="text"
+      placeholder={`Base URL (e.g., http://localhost:3002 for mock)`}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
 export default function ProjectSettingsPage() {
   const params = useParams();
   const projectId = params.projectId as string;
@@ -64,7 +220,9 @@ export default function ProjectSettingsPage() {
   const [copiedBaseUrl, setCopiedBaseUrl] = useState(false);
   
   // Get project API key
-  const projectApiKey = currentProject?.api_keys?.[0]?.key || currentProject?.api_keys?.[0];
+  const projectApiKey = typeof currentProject?.api_keys?.[0] === 'object' 
+    ? currentProject.api_keys[0].key 
+    : currentProject?.api_keys?.[0];
   
   // Load API base URL from localStorage
   useEffect(() => {
@@ -83,12 +241,21 @@ export default function ProjectSettingsPage() {
   
   const [visibleProviderKeys, setVisibleProviderKeys] = useState<Set<string>>(new Set());
   const [showAddModel, setShowAddModel] = useState<string | null>(null);
+  const [showAddProvider, setShowAddProvider] = useState(false);
   const [newModel, setNewModel] = useState<Partial<ModelConfig>>({
     id: '',
     displayName: '',
     inputCostPer1k: 0,
     outputCostPer1k: 0,
     maxTokens: 4096,
+    baseUrl: '',
+  });
+  const [newProvider, setNewProvider] = useState<Partial<LLMProviderConfig>>({
+    provider: '',
+    displayName: '',
+    apiKey: '',
+    enabled: false,
+    models: [],
     baseUrl: '',
   });
 
@@ -428,6 +595,14 @@ export default function ProjectSettingsPage() {
           <div className={styles.section}>
             <div className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>LLM Provider Configuration</h2>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={() => setShowAddProvider(true)}
+              >
+                Add Provider
+              </Button>
             </div>
             <p className={styles.sectionDescription}>
               Configure API keys for LLM providers to use the Playground feature. Only providers with configured API keys will appear in the Playground.
@@ -446,11 +621,11 @@ export default function ProjectSettingsPage() {
                   </div>
                   
                   <div className={styles.providerKeyInput}>
-                    <Input
-                      type={visibleProviderKeys.has(provider.provider) ? 'text' : 'password'}
-                      placeholder={`Enter ${provider.displayName} API key`}
-                      value={provider.apiKey}
-                      onChange={(e) => updateProviderApiKey(provider.provider, e.target.value)}
+                    <ProviderApiKeyInput
+                      provider={provider.displayName}
+                      currentValue={provider.apiKey || ''}
+                      onUpdate={(value) => updateProviderApiKey(provider.provider, value)}
+                      isVisible={visibleProviderKeys.has(provider.provider)}
                     />
                     <button 
                       className={styles.iconBtn}
@@ -462,17 +637,9 @@ export default function ProjectSettingsPage() {
 
                   {/* Base URL Configuration for Provider */}
                   <div className={styles.providerKeyInput} style={{ marginTop: '12px' }}>
-                    <Input
-                      type="text"
-                      placeholder={`Base URL (e.g., http://localhost:3002 for OpenAI mock)`}
-                      value={provider.baseUrl || ''}
-                      onChange={(e) => {
-                        llmProvidersApi.updateProvider(provider.provider, {
-                          baseUrl: e.target.value.trim() || undefined,
-                        }).then(() => {
-                          queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
-                        });
-                      }}
+                    <ProviderBaseUrlInput
+                      providerId={provider.provider}
+                      currentValue={provider.baseUrl || ''}
                     />
                     <Tooltip content="Optional: Override default API base URL for this provider">
                       <AlertCircle size={16} style={{ color: 'var(--ink-secondary)', marginLeft: '8px', cursor: 'help' }} />
@@ -493,7 +660,6 @@ export default function ProjectSettingsPage() {
                     </div>
                     <div className={styles.modelTags}>
                       {provider.models.map((model) => {
-                        const [modelBaseUrl, setModelBaseUrl] = useState(model.baseUrl || '');
                         return (
                           <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`} style={{ position: 'relative', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
@@ -508,28 +674,10 @@ export default function ProjectSettingsPage() {
                               )}
                             </div>
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', width: '100%' }}>
-                              <Input
-                                type="text"
-                                placeholder="Base URL (optional, e.g., http://localhost:3002)"
-                                value={modelBaseUrl}
-                                onChange={(e) => setModelBaseUrl(e.target.value)}
-                                onBlur={(e) => {
-                                  const url = e.target.value.trim();
-                                  if (url !== (model.baseUrl || '')) {
-                                    llmProvidersApi.updateModel(provider.provider, model.id, {
-                                      baseUrl: url || undefined,
-                                    }).then(() => {
-                                      queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
-                                    });
-                                  }
-                                }}
-                                style={{ 
-                                  fontSize: '11px', 
-                                  padding: '6px 10px',
-                                  height: '28px',
-                                  flex: 1,
-                                  fontFamily: 'monospace'
-                                }}
+                              <ModelBaseUrlInput
+                                provider={provider.provider}
+                                modelId={model.id}
+                                currentValue={model.baseUrl || ''}
                               />
                             </div>
                           </div>
@@ -540,6 +688,121 @@ export default function ProjectSettingsPage() {
                 </div>
               ))}
             </div>
+
+            {/* Add Provider Modal */}
+            <Modal
+              open={showAddProvider}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setShowAddProvider(false);
+                  setNewProvider({
+                    provider: '',
+                    displayName: '',
+                    apiKey: '',
+                    enabled: false,
+                    models: [],
+                    baseUrl: '',
+                  });
+                }
+              }}
+              title="Add New LLM Provider"
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500 }}>
+                    Provider ID (unique identifier, e.g., "custom-provider")
+                  </label>
+                  <Input
+                    placeholder="custom-provider"
+                    value={newProvider.provider || ''}
+                    onChange={(e) => setNewProvider({ ...newProvider, provider: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500 }}>
+                    Display Name
+                  </label>
+                  <Input
+                    placeholder="Custom Provider"
+                    value={newProvider.displayName || ''}
+                    onChange={(e) => setNewProvider({ ...newProvider, displayName: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500 }}>
+                    API Key
+                  </label>
+                  <Input
+                    type="password"
+                    placeholder="Enter API key"
+                    value={newProvider.apiKey || ''}
+                    onChange={(e) => setNewProvider({ ...newProvider, apiKey: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500 }}>
+                    Base URL (optional)
+                  </label>
+                  <Input
+                    placeholder="https://api.example.com"
+                    value={newProvider.baseUrl || ''}
+                    onChange={(e) => setNewProvider({ ...newProvider, baseUrl: e.target.value })}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setShowAddProvider(false);
+                      setNewProvider({
+                        provider: '',
+                        displayName: '',
+                        apiKey: '',
+                        enabled: false,
+                        models: [],
+                        baseUrl: '',
+                      });
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={async () => {
+                      if (!newProvider.provider || !newProvider.displayName) {
+                        alert('Please fill in provider ID and display name');
+                        return;
+                      }
+                      try {
+                        await llmProvidersApi.createProvider({
+                          provider: newProvider.provider,
+                          displayName: newProvider.displayName,
+                          apiKey: newProvider.apiKey || '',
+                          enabled: !!(newProvider.apiKey && newProvider.apiKey.length > 0),
+                          models: [],
+                          baseUrl: newProvider.baseUrl,
+                        });
+                        queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+                        setShowAddProvider(false);
+                        setNewProvider({
+                          provider: '',
+                          displayName: '',
+                          apiKey: '',
+                          enabled: false,
+                          models: [],
+                          baseUrl: '',
+                        });
+                      } catch (error: any) {
+                        alert(error.message || 'Failed to create provider');
+                      }
+                    }}
+                    disabled={!newProvider.provider || !newProvider.displayName}
+                  >
+                    Create Provider
+                  </Button>
+                </div>
+              </div>
+            </Modal>
 
             <div className={styles.infoBox}>
               <AlertCircle size={16} />

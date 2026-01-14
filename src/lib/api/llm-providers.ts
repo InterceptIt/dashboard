@@ -7,11 +7,32 @@ import type { ModelConfig, LLMProviderConfig } from '@/lib/hooks/use-llm-provide
 
 export const llmProvidersApi = {
   async list(): Promise<LLMProviderConfig[]> {
-    const response = await apiClient.get<LLMProviderConfig[]>('/llm-providers');
+    const response = await apiClient.get<LLMProviderConfig[] | { data: LLMProviderConfig[] }>('/llm-providers');
     if (!response.success) {
       throw new Error(response.error?.message || 'Failed to fetch LLM providers');
     }
-    return response.data!;
+    const data = response.data!;
+    // Handle both response formats
+    if (Array.isArray(data)) {
+      return data;
+    }
+    return (data as { data: LLMProviderConfig[] }).data;
+  },
+
+  async createProvider(provider: LLMProviderConfig): Promise<LLMProviderConfig> {
+    const response = await apiClient.post<LLMProviderConfig | { data: LLMProviderConfig }>(
+      '/llm-providers',
+      provider as unknown as Record<string, unknown>
+    );
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to create provider');
+    }
+    const data = response.data!;
+    // Handle both response formats
+    if ('provider' in data && 'displayName' in data) {
+      return data as LLMProviderConfig;
+    }
+    return (data as { data: LLMProviderConfig }).data;
   },
 
   async updateProvider(provider: string, data: {

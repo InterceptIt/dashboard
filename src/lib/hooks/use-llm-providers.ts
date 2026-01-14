@@ -128,6 +128,9 @@ export function useLLMProviders(): UseLLMProvidersReturn {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
     },
+    onError: (error) => {
+      console.error('Failed to update provider API key:', error);
+    },
   });
 
   // Add model mutation
