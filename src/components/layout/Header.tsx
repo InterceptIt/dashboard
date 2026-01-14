@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Search, Bell, HelpCircle, Wifi, WifiOff } from 'lucide-react';
-import { Input, Select, Tooltip, Badge } from '@/components/core';
+import { Bell, HelpCircle } from 'lucide-react';
+import { Select, Tooltip, Badge } from '@/components/core';
 import { ProjectSelector } from '@/components/projects/ProjectSelector';
 import styles from './Header.module.css';
 
@@ -37,16 +37,6 @@ export function Header({ sidebarCollapsed, connectionStatus = 'connected' }: Hea
         left: sidebarCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
       }}
     >
-      {/* Search */}
-      <div className={styles.search}>
-        <Input
-          placeholder="Search traces, sessions, users..."
-          icon={<Search size={16} />}
-          className={styles.searchInput}
-        />
-        <kbd className={styles.searchKbd}>⌘K</kbd>
-      </div>
-
       {/* Project Selector */}
       <ProjectSelector />
 
