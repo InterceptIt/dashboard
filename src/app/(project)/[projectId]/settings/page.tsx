@@ -492,47 +492,49 @@ export default function ProjectSettingsPage() {
                       </Button>
                     </div>
                     <div className={styles.modelTags}>
-                      {provider.models.map((model) => (
-                        <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`} style={{ position: 'relative', padding: '8px 12px' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', paddingRight: model.isCustom ? '24px' : '0' }}>
-                            <span style={{ fontWeight: 500 }}>{model.displayName}</span>
-                            {model.baseUrl ? (
-                              <code style={{ fontSize: '10px', color: 'var(--ink-secondary)', fontFamily: 'monospace', background: 'var(--surface-sunken)', padding: '2px 6px', borderRadius: '4px' }}>
-                                {model.baseUrl}
-                              </code>
-                            ) : (
+                      {provider.models.map((model) => {
+                        const [modelBaseUrl, setModelBaseUrl] = useState(model.baseUrl || '');
+                        return (
+                          <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`} style={{ position: 'relative', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                              <span style={{ fontWeight: 500 }}>{model.displayName}</span>
+                              {model.isCustom && (
+                                <button
+                                  className={styles.removeModelBtn}
+                                  onClick={() => removeModelFromProvider(provider.provider, model.id)}
+                                >
+                                  <X size={12} />
+                                </button>
+                              )}
+                            </div>
+                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', width: '100%' }}>
                               <Input
                                 type="text"
-                                placeholder="Base URL (optional)"
-                                value=""
-                                onChange={(e) => {
-                                  llmProvidersApi.updateModel(provider.provider, model.id, {
-                                    baseUrl: e.target.value.trim() || undefined,
-                                  }).then(() => {
-                                    queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
-                                  });
+                                placeholder="Base URL (optional, e.g., http://localhost:3002)"
+                                value={modelBaseUrl}
+                                onChange={(e) => setModelBaseUrl(e.target.value)}
+                                onBlur={(e) => {
+                                  const url = e.target.value.trim();
+                                  if (url !== (model.baseUrl || '')) {
+                                    llmProvidersApi.updateModel(provider.provider, model.id, {
+                                      baseUrl: url || undefined,
+                                    }).then(() => {
+                                      queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+                                    });
+                                  }
                                 }}
                                 style={{ 
                                   fontSize: '11px', 
-                                  padding: '4px 8px',
-                                  height: '24px',
-                                  width: '100%',
-                                  maxWidth: '250px'
+                                  padding: '6px 10px',
+                                  height: '28px',
+                                  flex: 1,
+                                  fontFamily: 'monospace'
                                 }}
                               />
-                            )}
+                            </div>
                           </div>
-                          {model.isCustom && (
-                            <button
-                              className={styles.removeModelBtn}
-                              onClick={() => removeModelFromProvider(provider.provider, model.id)}
-                              style={{ position: 'absolute', top: '4px', right: '4px' }}
-                            >
-                              <X size={12} />
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
