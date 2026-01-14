@@ -59,9 +59,18 @@ export default function ProjectSettingsPage() {
   const [newKeyName, setNewKeyName] = useState('');
   const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
   const [copiedProjectKey, setCopiedProjectKey] = useState(false);
+  const [apiBaseUrl, setApiBaseUrl] = useState<string>('');
+  const [copiedBaseUrl, setCopiedBaseUrl] = useState(false);
   
   // Get project API key
   const projectApiKey = currentProject?.api_keys?.[0]?.key || currentProject?.api_keys?.[0];
+  
+  // Load API base URL from localStorage
+  useEffect(() => {
+    const stored = localStorage.getItem('intercept_api_base_url');
+    const defaultUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+    setApiBaseUrl(stored || defaultUrl);
+  }, []);
   
   // LLM Providers
   const {
@@ -251,6 +260,84 @@ export default function ProjectSettingsPage() {
               </div>
             </div>
           )}
+
+          {/* API Base URL Section */}
+          <div className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>API Base URL</h2>
+            </div>
+            <p className={styles.sectionDescription}>
+              Configure the base URL for API requests. Use this to point to mock servers or different environments.
+            </p>
+            <div className={styles.keyItem}>
+              <div className={styles.keyInfo}>
+                <span className={styles.keyName}>API Base URL</span>
+                <span className={styles.keyDate}>
+                  Used for all API requests
+                </span>
+              </div>
+              <div className={styles.keyValue} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                <Input
+                  value={apiBaseUrl}
+                  onChange={(e) => setApiBaseUrl(e.target.value)}
+                  onBlur={(e) => {
+                    const newUrl = e.target.value.trim();
+                    if (newUrl) {
+                      localStorage.setItem('intercept_api_base_url', newUrl);
+                      setApiBaseUrl(newUrl);
+                    } else {
+                      localStorage.removeItem('intercept_api_base_url');
+                      const defaultUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+                      setApiBaseUrl(defaultUrl);
+                    }
+                    // Reload page to apply new base URL
+                    setTimeout(() => window.location.reload(), 500);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  placeholder="http://localhost:8080"
+                  style={{ flex: 1, fontFamily: 'monospace' }}
+                />
+                <Tooltip content={copiedBaseUrl ? 'Copied!' : 'Copy URL'}>
+                  <button 
+                    className={styles.iconBtn}
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(apiBaseUrl);
+                      setCopiedBaseUrl(true);
+                      setTimeout(() => setCopiedBaseUrl(false), 2000);
+                    }}
+                  >
+                    {copiedBaseUrl ? <Check size={16} /> : <Copy size={16} />}
+                  </button>
+                </Tooltip>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const defaultUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+                    setApiBaseUrl(defaultUrl);
+                    localStorage.setItem('intercept_api_base_url', defaultUrl);
+                    setTimeout(() => window.location.reload(), 500);
+                  }}
+                >
+                  Reset
+                </Button>
+              </div>
+            </div>
+            <div style={{ marginTop: '12px', padding: '12px', background: 'var(--surface-sunken)', borderRadius: '8px', fontSize: '14px' }}>
+              <strong>Mock Server URLs:</strong>
+              <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <code style={{ fontSize: '12px' }}>OpenAI: http://localhost:3002</code>
+                <code style={{ fontSize: '12px' }}>Anthropic: http://localhost:3003</code>
+              </div>
+              <p style={{ marginTop: '8px', fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                Set base URL to your backend server (e.g., http://localhost:8080). The backend will use mock servers when configured.
+              </p>
+            </div>
+          </div>
 
           <div className={styles.section}>
             <div className={styles.sectionHeader}>

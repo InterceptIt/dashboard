@@ -4,13 +4,33 @@
 
 import type { ApiResponse } from '@/types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const DEFAULT_API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const API_BASE_PATH = '/api/v1';
 // Default API Key format: int_<project_id>_<secret>
 const DEFAULT_API_KEY = process.env.NEXT_PUBLIC_API_KEY || 'int_00000000-0000-0000-0000-000000000001_sk_test123';
 
 // Store for current project's API key
 let currentProjectApiKey: string | null = null;
+
+// Store for API base URL (configurable from settings)
+function getStoredApiBaseUrl(): string {
+  if (typeof window === 'undefined') return DEFAULT_API_BASE_URL;
+  const stored = localStorage.getItem('intercept_api_base_url');
+  return stored || DEFAULT_API_BASE_URL;
+}
+
+export function setApiBaseUrl(baseUrl: string | null) {
+  if (typeof window === 'undefined') return;
+  if (baseUrl) {
+    localStorage.setItem('intercept_api_base_url', baseUrl);
+  } else {
+    localStorage.removeItem('intercept_api_base_url');
+  }
+}
+
+export function getApiBaseUrl(): string {
+  return getStoredApiBaseUrl();
+}
 
 export function setCurrentProjectApiKey(apiKey: string | null) {
   currentProjectApiKey = apiKey;
@@ -27,16 +47,18 @@ interface RequestConfig extends Omit<RequestInit, 'body'> {
 }
 
 class ApiClient {
-  private baseUrl: string;
   private defaultApiKey: string;
 
-  constructor(baseUrl: string, apiKey: string) {
-    this.baseUrl = baseUrl + API_BASE_PATH;
+  constructor(apiKey: string) {
     this.defaultApiKey = apiKey;
   }
 
+  private getBaseUrl(): string {
+    return getStoredApiBaseUrl() + API_BASE_PATH;
+  }
+
   private buildUrl(endpoint: string, params?: Record<string, string | number | boolean | undefined>): string {
-    const url = new URL(`${this.baseUrl}${endpoint}`);
+    const url = new URL(`${this.getBaseUrl()}${endpoint}`);
     
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -129,5 +151,5 @@ class ApiClient {
   }
 }
 
-export const apiClient = new ApiClient(API_BASE_URL, DEFAULT_API_KEY);
+export const apiClient = new ApiClient(DEFAULT_API_KEY);
 

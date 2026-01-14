@@ -2,7 +2,7 @@
 // Intercept Dashboard - Playground API Client
 // =============================================================================
 
-import { apiClient } from './client';
+import { apiClient, getApiBaseUrl } from './client';
 import type {
   PlaygroundModelConfig,
   PlaygroundRun,
@@ -100,6 +100,6 @@ export const playgroundApi = {
 
   // SSE streaming - returns URL for EventSource
   getStreamUrl() {
-    return `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/v1/playground/stream`;
+    return `${getApiBaseUrl()}/playground/stream`;
   },
 };
