@@ -104,7 +104,7 @@ export default function ProjectTracesPage() {
         <aside className={styles.sidebar}>
           <TraceFilters
             selectedStatuses={selectedStatuses}
-            onStatusesChange={setSelectedStatuses}
+            onStatusChange={setSelectedStatuses}
             selectedModels={selectedModels}
             onModelsChange={setSelectedModels}
             selectedTags={selectedTags}
