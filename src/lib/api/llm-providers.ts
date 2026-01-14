@@ -1,0 +1,49 @@
+// =============================================================================
+// Intercept Dashboard - LLM Providers API Client
+// =============================================================================
+
+import { apiClient } from './client';
+import type { ModelConfig, LLMProviderConfig } from '@/lib/hooks/use-llm-providers';
+
+export const llmProvidersApi = {
+  async list(): Promise<LLMProviderConfig[]> {
+    const response = await apiClient.get<LLMProviderConfig[]>('/llm-providers');
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to fetch LLM providers');
+    }
+    return response.data!;
+  },
+
+  async updateProvider(provider: string, data: {
+    apiKey?: string;
+    enabled?: boolean;
+    baseUrl?: string;
+  }): Promise<LLMProviderConfig> {
+    const response = await apiClient.patch<LLMProviderConfig>(
+      `/llm-providers/${provider}`,
+      data
+    );
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to update provider');
+    }
+    return response.data!;
+  },
+
+  async addModel(provider: string, model: ModelConfig): Promise<LLMProviderConfig> {
+    const response = await apiClient.post<LLMProviderConfig>(
+      `/llm-providers/${provider}/models`,
+      { model }
+    );
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to add model');
+    }
+    return response.data!;
+  },
+
+  async removeModel(provider: string, modelId: string): Promise<void> {
+    const response = await apiClient.delete(`/llm-providers/${provider}/models/${modelId}`);
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to remove model');
+    }
+  },
+};

@@ -327,16 +327,6 @@ export default function ProjectSettingsPage() {
                 </Button>
               </div>
             </div>
-            <div style={{ marginTop: '12px', padding: '12px', background: 'var(--surface-sunken)', borderRadius: '8px', fontSize: '14px' }}>
-              <strong>Mock Server URLs:</strong>
-              <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <code style={{ fontSize: '12px' }}>OpenAI: http://localhost:3002</code>
-                <code style={{ fontSize: '12px' }}>Anthropic: http://localhost:3003</code>
-              </div>
-              <p style={{ marginTop: '8px', fontSize: '12px', color: 'var(--ink-secondary)' }}>
-                Set base URL to your backend server (e.g., http://localhost:8080). The backend will use mock servers when configured.
-              </p>
-            </div>
           </div>
 
           <div className={styles.section}>

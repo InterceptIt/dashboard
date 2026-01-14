@@ -5,6 +5,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { llmProvidersApi } from '@/lib/api/llm-providers';
 
 export interface ModelConfig {
   id: string;
@@ -97,67 +99,69 @@ export interface UseLLMProvidersReturn {
 }
 
 export function useLLMProviders(): UseLLMProvidersReturn {
-  const [providers, setProviders] = useState<LLMProviderConfig[]>(DEFAULT_PROVIDERS);
+  const queryClient = useQueryClient();
 
-  // Load from localStorage on mount
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
+  // Fetch providers from backend
+  const { data: providers = DEFAULT_PROVIDERS, isLoading } = useQuery({
+    queryKey: ['llm-providers'],
+    queryFn: async () => {
       try {
-        const parsed = JSON.parse(stored);
-        // Merge with defaults to ensure new providers/models are included
-        const merged = mergeWithDefaults(parsed, DEFAULT_PROVIDERS);
-        setProviders(merged);
-      } catch (e) {
-        console.error('Failed to parse LLM providers:', e);
+        return await llmProvidersApi.list();
+      } catch (error) {
+        console.error('Failed to fetch LLM providers, using defaults:', error);
+        return DEFAULT_PROVIDERS;
       }
-    }
-  }, []);
+    },
+    staleTime: 30 * 1000, // Cache for 30 seconds
+  });
 
-  // Save to localStorage
-  const saveProviders = useCallback((newProviders: LLMProviderConfig[]) => {
-    setProviders(newProviders);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newProviders));
-  }, []);
+  // Update provider API key mutation
+  const updateProviderMutation = useMutation({
+    mutationFn: async ({ provider, apiKey }: { provider: string; apiKey: string }) => {
+      return await llmProvidersApi.updateProvider(provider, {
+        apiKey,
+        enabled: apiKey.length > 0,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+    },
+  });
+
+  // Add model mutation
+  const addModelMutation = useMutation({
+    mutationFn: async ({ provider, model }: { provider: string; model: ModelConfig }) => {
+      return await llmProvidersApi.addModel(provider, model);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+    },
+  });
+
+  // Remove model mutation
+  const removeModelMutation = useMutation({
+    mutationFn: async ({ provider, modelId }: { provider: string; modelId: string }) => {
+      return await llmProvidersApi.removeModel(provider, modelId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+    },
+  });
 
   // Update provider API key
   const updateProviderApiKey = useCallback((provider: string, apiKey: string) => {
-    setProviders(prev => {
-      const updated = prev.map(p =>
-        p.provider === provider
-          ? { ...p, apiKey, enabled: apiKey.length > 0 }
-          : p
-      );
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    updateProviderMutation.mutate({ provider, apiKey });
+  }, [updateProviderMutation]);
 
   // Add custom model to provider
   const addModelToProvider = useCallback((provider: string, model: ModelConfig) => {
-    setProviders(prev => {
-      const updated = prev.map(p =>
-        p.provider === provider
-          ? { ...p, models: [...p.models, { ...model, isCustom: true }] }
-          : p
-      );
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    addModelMutation.mutate({ provider, model });
+  }, [addModelMutation]);
 
   // Remove model from provider
   const removeModelFromProvider = useCallback((provider: string, modelId: string) => {
-    setProviders(prev => {
-      const updated = prev.map(p =>
-        p.provider === provider
-          ? { ...p, models: p.models.filter(m => m.id !== modelId) }
-          : p
-      );
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    removeModelMutation.mutate({ provider, modelId });
+  }, [removeModelMutation]);
 
   // Toggle model enabled state (for future use)
   const toggleModelEnabled = useCallback((provider: string, modelId: string, enabled: boolean) => {
