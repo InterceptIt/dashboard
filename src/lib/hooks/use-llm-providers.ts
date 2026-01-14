@@ -15,6 +15,7 @@ export interface ModelConfig {
   outputCostPer1k: number;
   maxTokens: number;
   isCustom?: boolean;
+  baseUrl?: string;
 }
 
 export interface LLMProviderConfig {
@@ -23,6 +24,7 @@ export interface LLMProviderConfig {
   apiKey: string;
   enabled: boolean;
   models: ModelConfig[];
+  baseUrl?: string;
 }
 
 const STORAGE_KEY = 'intercept_llm_providers_v2';

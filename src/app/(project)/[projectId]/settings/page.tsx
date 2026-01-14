@@ -52,6 +52,7 @@ export default function ProjectSettingsPage() {
   const [activeTab, setActiveTab] = useState<'api-keys' | 'llm-providers' | 'sdk-guide'>('api-keys');
   const [language, setLanguage] = useState<'python' | 'node'>('python');
   const { currentProject, isLoading: projectLoading } = useProject();
+  const queryClient = useQueryClient();
   
   // API Keys state
   const [apiKeys, setApiKeys] = useState<ApiKeyConfig[]>([]);
@@ -88,6 +89,7 @@ export default function ProjectSettingsPage() {
     inputCostPer1k: 0,
     outputCostPer1k: 0,
     maxTokens: 4096,
+    baseUrl: '',
   });
 
   // Load saved API keys from localStorage
@@ -154,6 +156,7 @@ export default function ProjectSettingsPage() {
       inputCostPer1k: newModel.inputCostPer1k || 0,
       outputCostPer1k: newModel.outputCostPer1k || 0,
       maxTokens: newModel.maxTokens || 4096,
+      baseUrl: newModel.baseUrl || undefined,
       isCustom: true,
     });
     
@@ -164,6 +167,7 @@ export default function ProjectSettingsPage() {
       inputCostPer1k: 0,
       outputCostPer1k: 0,
       maxTokens: 4096,
+      baseUrl: '',
     });
   };
 
@@ -456,6 +460,25 @@ export default function ProjectSettingsPage() {
                     </button>
                   </div>
 
+                  {/* Base URL Configuration for Provider */}
+                  <div className={styles.providerKeyInput} style={{ marginTop: '12px' }}>
+                    <Input
+                      type="text"
+                      placeholder={`Base URL (e.g., http://localhost:3002 for OpenAI mock)`}
+                      value={provider.baseUrl || ''}
+                      onChange={(e) => {
+                        llmProvidersApi.updateProvider(provider.provider, {
+                          baseUrl: e.target.value.trim() || undefined,
+                        }).then(() => {
+                          queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+                        });
+                      }}
+                    />
+                    <Tooltip content="Optional: Override default API base URL for this provider">
+                      <AlertCircle size={16} style={{ color: 'var(--ink-secondary)', marginLeft: '8px', cursor: 'help' }} />
+                    </Tooltip>
+                  </div>
+
                   <div className={styles.providerModels}>
                     <div className={styles.modelsHeader}>
                       <span className={styles.modelsLabel}>Models ({provider.models.length})</span>
@@ -470,12 +493,40 @@ export default function ProjectSettingsPage() {
                     </div>
                     <div className={styles.modelTags}>
                       {provider.models.map((model) => (
-                        <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`}>
-                          <span>{model.displayName}</span>
+                        <div key={model.id} className={`${styles.modelTag} ${model.isCustom ? styles.custom : ''}`} style={{ position: 'relative', padding: '8px 12px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', paddingRight: model.isCustom ? '24px' : '0' }}>
+                            <span style={{ fontWeight: 500 }}>{model.displayName}</span>
+                            {model.baseUrl ? (
+                              <code style={{ fontSize: '10px', color: 'var(--ink-secondary)', fontFamily: 'monospace', background: 'var(--surface-sunken)', padding: '2px 6px', borderRadius: '4px' }}>
+                                {model.baseUrl}
+                              </code>
+                            ) : (
+                              <Input
+                                type="text"
+                                placeholder="Base URL (optional)"
+                                value=""
+                                onChange={(e) => {
+                                  llmProvidersApi.updateModel(provider.provider, model.id, {
+                                    baseUrl: e.target.value.trim() || undefined,
+                                  }).then(() => {
+                                    queryClient.invalidateQueries({ queryKey: ['llm-providers'] });
+                                  });
+                                }}
+                                style={{ 
+                                  fontSize: '11px', 
+                                  padding: '4px 8px',
+                                  height: '24px',
+                                  width: '100%',
+                                  maxWidth: '250px'
+                                }}
+                              />
+                            )}
+                          </div>
                           {model.isCustom && (
                             <button
                               className={styles.removeModelBtn}
                               onClick={() => removeModelFromProvider(provider.provider, model.id)}
+                              style={{ position: 'absolute', top: '4px', right: '4px' }}
                             >
                               <X size={12} />
                             </button>
@@ -491,8 +542,8 @@ export default function ProjectSettingsPage() {
             <div className={styles.infoBox}>
               <AlertCircle size={16} />
               <p>
-                <strong>Security:</strong> API keys are stored in your browser's localStorage and are never sent to the Intercept server. 
-                They are only used client-side for Playground requests.
+                <strong>Configuration:</strong> API keys and base URLs are stored in the project settings. 
+                Base URLs allow you to use mock servers (e.g., http://localhost:3002 for OpenAI) or custom endpoints.
               </p>
             </div>
 
@@ -658,6 +709,16 @@ MISTRAL_API_KEY=...`}
               value={newModel.maxTokens || ''}
               onChange={(e) => setNewModel(prev => ({ ...prev, maxTokens: parseInt(e.target.value) || 4096 }))}
             />
+          </div>
+          <div className={styles.formField}>
+            <label>Base URL (Optional)</label>
+            <Input
+              type="text"
+              placeholder="http://localhost:3002 (for mock servers or custom endpoints)"
+              value={newModel.baseUrl || ''}
+              onChange={(e) => setNewModel(prev => ({ ...prev, baseUrl: e.target.value }))}
+            />
+            <span className={styles.fieldHint}>Override the provider's base URL for this specific model</span>
           </div>
           <div className={styles.formActions}>
             <Button variant="ghost" onClick={() => setShowAddModel(null)}>

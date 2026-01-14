@@ -46,4 +46,21 @@ export const llmProvidersApi = {
       throw new Error(response.error?.message || 'Failed to remove model');
     }
   },
+
+  async updateModel(provider: string, modelId: string, data: {
+    baseUrl?: string;
+    displayName?: string;
+    inputCostPer1k?: number;
+    outputCostPer1k?: number;
+    maxTokens?: number;
+  }): Promise<ModelConfig> {
+    const response = await apiClient.patch<ModelConfig>(
+      `/llm-providers/${provider}/models/${modelId}`,
+      data
+    );
+    if (!response.success) {
+      throw new Error(response.error?.message || 'Failed to update model');
+    }
+    return response.data!;
+  },
 };
