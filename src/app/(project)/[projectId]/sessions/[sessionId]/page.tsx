@@ -19,7 +19,11 @@ export default function ProjectSessionDetailPage() {
   
   const { data: session, isLoading: sessionLoading, error: sessionError } = useSession(sessionId);
   const { data: messagesData, isLoading: messagesLoading } = useSessionMessages(sessionId);
-  const { data: tracesData, isLoading: tracesLoading } = useTraces({ session_id: sessionId, limit: 100 });
+  const { data: tracesData, isLoading: tracesLoading } = useTraces({ 
+    project_id: projectId, 
+    session_id: sessionId, 
+    limit: 100 
+  });
   
   const [copiedId, setCopiedId] = React.useState(false);
   const [currentTurn, setCurrentTurn] = React.useState(0);

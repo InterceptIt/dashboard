@@ -7,6 +7,7 @@ import { ArrowLeft, Clock, Coins, Hash, User, MessageSquare, Copy, Check, Inbox,
 import { Button, StatusBadge, Badge, Tooltip } from '@/components/core';
 import { ConversationReplay, ContextUsageChart } from '@/components/session';
 import { useSession, useSessionMessages, useTraces } from '@/lib/hooks';
+import { useProject } from '@/contexts/ProjectContext';
 import { formatDuration, formatCurrency, formatCompact, formatId, formatRelativeTime } from '@/lib/utils';
 import styles from './page.module.css';
 
@@ -15,10 +16,15 @@ type TabType = 'conversation' | 'traces';
 export default function SessionDetailPage() {
   const params = useParams();
   const sessionId = params.sessionId as string;
+  const { currentProject } = useProject();
   
   const { data: session, isLoading: sessionLoading, error: sessionError } = useSession(sessionId);
   const { data: messagesData, isLoading: messagesLoading } = useSessionMessages(sessionId);
-  const { data: tracesData, isLoading: tracesLoading } = useTraces({ session_id: sessionId, limit: 100 });
+  const { data: tracesData, isLoading: tracesLoading } = useTraces({ 
+    project_id: currentProject?.project_id, 
+    session_id: sessionId, 
+    limit: 100 
+  });
   
   const [copiedId, setCopiedId] = React.useState(false);
   const [currentTurn, setCurrentTurn] = React.useState(0);
